@@ -1,7 +1,7 @@
 /* Keeps the whole app on the device so it opens without a connection.
    VERSION and SHELL are written by tools/stamp.js. Do not edit them by hand. */
 const PREFIX = 'whatgoes-';   // this address is shared with other apps: only ever touch caches that start with this
-const VERSION = 'whatgoes-0afbf7c967';
+const VERSION = 'whatgoes-38b893c619';
 const SHELL = ["./","fonts/gabarito.woff2","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","index.html","js/app.js","js/big.js","js/frames.js","js/install.js","js/machines.js","js/parts.js","js/real.js","js/simple.js","js/sound.js","js/three.min.js","js/words.js","js/works.js","media/axle.jpg","media/diesel-514.jpg","media/diesel-axle.jpg","media/diesel-engine.jpg","media/diesel-truck.jpg","media/horn.mp3","media/steam-26.jpg","media/steam-26.mp3","media/steam-boiler.jpg","media/steam-cylinder.jpg","media/steam-firebox.jpg","media/steam-smokebox.jpg"];
 
 // cache: 'reload' goes past the browser's own short-lived copies, so a new version never stores an old file

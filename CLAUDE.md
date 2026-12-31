@@ -7,6 +7,7 @@ Notes for Claude sessions working in this repo. Read `README.md` for the layout.
 - Colour rule everywhere: red makes the push, yellow passes it along, the wheels roll. Springs are blue.
 - Keep the mechanics true. If a ratio, layout or motion changes, change the check in `tests/mechanism.js` with it, and say in the words what is simplified.
 - At the first stage nothing moves until it is touched, and it stops by itself. No rewards, scores, music or adverts.
+- Play never starts by itself and always stops by itself. While it is on, a touch on the picture must not interrupt it, and the panel must not change size, or the picture jumps while someone is pointing at it.
 - Plain, direct words in Canadian spelling. No em dashes.
 - Credit every picture, sound and library in `CREDITS.md`. A picture or sound in `media/` must also be listed in `HAVE` in `js/real.js`.
 

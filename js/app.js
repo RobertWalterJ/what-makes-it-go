@@ -95,12 +95,13 @@ function frame() {
   let sc = Math.min(w / f.w, h / f.h); if (st.real && s < 3 && !sm) sc = st.ppm * st.len[st.toy] * 10 / t.len;
   const lift = (top - low) / 2 / sc; return { x: f.x - lift * Math.sin(f.az) * Math.sin(f.el), y: f.y + lift * Math.cos(f.el), z: (f.z || 0) - lift * Math.cos(f.az) * Math.sin(f.el), s: sc, az: f.az, el: f.el };
 }
+const fit = () => { if (stage.clientHeight !== H || stage.clientWidth !== W) resize(); };   // at once, so the picture is never stretched for a moment
 function resize() { W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight); R.setSize(W, H, false); dirty = 3; }
 
 /* ---------- time ---------- */
 let last = 0, snapView = true;
 function stepSmall(dt) {
-  const q = part(), s = q.s; if (!hand) s.shown = s.pick; sim.dt = dt; sim.coast = Math.max(0, sim.coast - dt); const go = sim.held || sim.coast > 0; sim.power = near(sim.power, go ? 1 : 0, go ? 7 : 5, dt); if (sim.power < 0.004) sim.power = 0;
+  const q = part(), s = q.s; if (!hand) s.shown = s.pick; sim.dt = dt; sim.coast = Math.max(0, sim.coast - dt); const go = playing(dt) || sim.held || sim.coast > 0; sim.power = near(sim.power, go ? 1 : 0, go ? 7 : 5, dt); if (sim.power < 0.004) sim.power = 0;
   s.dt = Math.max(1e-4, dt * (st.slow ? 0.45 : 1)); const g = hand && q.grabs(s)[hand.i], by = g && hand.moved; if (by && (g.turn || g.free)) sim.power = 0; s.held = !!(by && g.turn); s.go = sim.power;
   if (by) { (g.turn || g.pull)(hand.acc, s); hand.acc = 0; } if (!s.held) { s.v = clamp(s.v * Math.exp(-s.dt * (q.drag || 1.7)), -16, 16); if (Math.abs(s.v) < 0.03) s.v = 0; } if (by || s.v) dirty = Math.max(dirty, 60);
   const pop = s.pop; if (by && s.pick !== s.shown) { s.shown = s.pick; chips(); makeTags(); panel(); } q.step(s); if (s.pop && !pop) Sound.knock(); Sound.roll(Math.min(1, Math.abs(s.roll || 0))); if (Math.abs(s.roll || 0) > 0.008) dirty = Math.max(dirty, 60);
@@ -130,13 +131,62 @@ function drive(dt, t, go, wantE, cut) {
   else { sim.wW = sim.wE / r; wG = sim.wE; }
   sim.slip += (sim.wE - wG) * dt; sim.geared += ((cut ? wG / r : sim.wW) - wG / t.ratio) * dt;
 }
-function step(dt) {
-  if (small()) return stepSmall(dt);
-  const t = cur(), s = st.stage, sp = SPEED[st.toy], slow = st.slow ? 0.45 : 1;
-  sim.dt = dt; sim.t += dt; sim.coast = Math.max(0, sim.coast - dt); if (sim.act) sim.coast = Math.max(sim.coast, 0.4); const go = (sim.held || sim.coast > 0) && !sim.scrub; if (find && go && !sim.act && FIND[find]) act(FIND[find](t));
-  sim.open = near(sim.open, s === 0 ? 0 : 1, 5, dt); if (s === 0 && sim.open < 0.004) sim.open = 0; if (s > 0 && sim.open > 0.996) sim.open = 1;
+/* ---------- Play: the machine runs and goes through its story by itself, so both hands are free to point ----------
+   play: 0 off, 1 playing, 2 held still. While it is on, a touch does not interrupt it, so pointing at the screen is safe */
+let play = 0, mine = false, tale = [], at = -1, beatT = 0, played = 0, stay = false, resume = false, lid = false, pressAt = 0, awake = null; const beat = () => play && sim.build == null ? tale[at] || null : null;
+// small machines: [choice, seconds pushed, seconds let go]
+const SHOW = {
+  wheel: [[0, 3.6, 3], [1, 3.6, 1.6]], ramp: [[0, 6, 2.6], [1, 4, 2]], lever: [[0, 2.4, 1.6], [0, 2.4, 1.6], [1, 2.4, 1.6], [1, 2.4, 1.6], [2, 2.6, 1.6]], pulley: [[0, 3, 2], [0, 3, 2], [1, 4.4, 2.4]], screw: [[0, 8, 1], [1, 7, 1]],
+  gears: [[0, 9, 0.6], [1, 9, 0.6], [2, 9, 0.6]], gearbox: [[0, 11, 0], [1, 6, 0], [2, 9, 0]], clutch: [[0, 7, 0], [1, 6, 0]], brake: [[0, 5.5, 0], [1, 4, 0]], steering: [[1, 0, 2], [0, 0, 3.6], [1, 0, 2], [2, 0, 3.6]], spring: [[0, 10, 2], [1, 10, 2], [2, 8, 1]], cam: [[0, 11, 0], [1, 5, 0]]
+};
+function story() {
+  if (small()) return SHOW[st.part].map(([pick, on, off]) => ({ pick, on, off })); if (find) return [{ on: 1e9 }];
+  if (!st.stage) return [{ on: 1e9, point: WORDS.first[st.toy] }]; if (st.stage === 3) return WORDS.cut[bigKey()]; return WORDS.show(cur(), st.toy, st.stage, out);
+}
+function enter(i) {
+  at = i % tale.length; beatT = 0; const b = tale[at]; dirty = Math.max(dirty, 120); if (b.pick != null) { const q = part(); if (q.s.pick !== b.pick) Sound.knock(); q.s.pick = b.pick; q.s.tapped = true; }
+  if (!small() && !find && !out && (st.stage === 1 || st.stage === 2)) { const k = b.act; bare = lid || /steer|bump|brake|gear/.test(k || ''); sim.solid = /steer|bump|brake/.test(k || '') ? 1 : 0; sim.noBrakes = k === 'bump' && /over|tractor/.test(cur().kind); }   // the body comes off for the parts that hide behind it
+  if (b.act) act(b.act); if (b.bend != null) sim.bend = b.bend; makeTags(); chips(); card();
+}
+function begin() { tale = story(); at = -1; beatT = played = 0; stay = false; steady(); if (sim.build == null) enter(0); else { makeTags(); card(); } fit(); }
+// the words change with each step, but the panel must not change size, or the picture would jump
+function steady() { const c = $('card'); c.style.minHeight = ''; if (!play) return; let h = 0; const p0 = small() && part().s.pick; if (sim.build != null) { const b0 = buildTo; for (buildTo = 1; buildTo <= cur().layers.length; buildTo++) { card(); h = Math.max(h, c.offsetHeight); } buildTo = b0; } else { const a0 = at; tale.forEach((b, i) => { at = i; if (small()) part().s.pick = b.pick; card(); h = Math.max(h, c.offsetHeight); }); at = a0; if (small()) part().s.pick = p0; } c.style.minHeight = h + 'px'; }
+// moves the story along, and says whether the machine should be running now
+function playing(dt) {
+  if (play !== 1) return false; const k = dt * (st.slow ? 0.45 : 1); played += dt; if (played > (st.stage || small() ? st.mins * 60 : 60)) { setPlay(0); return false; }   // it always stops by itself
+  beatT += k; if (sim.build != null) { if (beatT > 6) { beatT = 0; if (buildTo < cur().layers.length) stepBuild(1); else stepBuild(0); } return false; }
+  let b = tale[at]; if (!b) { begin(); b = tale[at]; }
+  if (b.act ? !sim.act && beatT > 0.3 : beatT > b.on + (b.off || 0)) { let n = at + 1; if (stay && small()) for (let j = 1; j <= tale.length; j++) if (tale[(at + j) % tale.length].pick === b.pick) { n = at + j; break; } enter(n); b = tale[at]; }
+  return b.act ? true : beatT < b.on;
+}
+// 1 plays, 2 holds everything where it is, 0 lets it roll to a stop
+function setPlay(v) {
+  const was = play; if (v === was) return; play = v; dirty = 200; document.body.classList.toggle('playing', v > 0); if (v === 1) { Sound.wake(); if (mine) mine = false; if (!was) { lid = bare && !out; begin(); } } else Sound.roll(0);
+  if (!v) { steady(); if (!small() && !find && !out && sim.build == null && tale.length) { bare = lid; sim.solid = 0; sim.noBrakes = false; } tale = []; at = -1; resume = false; if (small()) part().s.tapped = true; } if (v !== 2 || !was) sim.scrub = false;
+  $('play').dataset.on = v; $('play').setAttribute('aria-label', v === 1 ? 'Pause' : 'Play'); $('play').lastChild.textContent = v === 1 ? 'Pause' : 'Play'; makeTags(); chips(); panel(); keepAwake(); fit();
+}
+// with nobody touching it, the phone would switch its screen off part way through
+function keepAwake() { const w = navigator.wakeLock; if (play !== 1) { if (awake) { awake.then(l => l && l.release()).catch(() => {}); awake = null; } } else if (w && !awake) awake = w.request('screen').catch(() => null); }
+$('play').addEventListener('click', () => { Sound.wake(); setPlay(play === 1 ? (st.stage || small() ? 2 : 0) : 1); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.roll(0); if (play === 1) setPlay(st.stage || small() ? 2 : 0); } });
+// a window on top holds the show, and closing it carries on
+const show = id => { if (play === 1) { setPlay(st.stage || small() ? 2 : 0); resume = play === 2; } $(id).showModal(); }; document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => { if (resume) { resume = false; if (play === 2) setPlay(1); } }));
+// a button for something the driver does: while playing, jump to that part of the story
+function ask(k) { if (play) { const i = tale.findIndex(b => b.act === k); if (i >= 0) { setPlay(1); enter(i); return; } setPlay(0); } act(k); }
+function byHand(v) { if (v) setPlay(0); mine = v; if (v) Sound.knock(); dirty = 200; panel(); fit(); }
+
+// the glass, the lifted body and the pieces settle into place, even while everything else is held still
+function settling(dt) {
+  const s = st.stage; sim.open = near(sim.open, s === 0 ? 0 : 1, 5, dt); if (s === 0 && sim.open < 0.004) sim.open = 0; if (s > 0 && sim.open > 0.996) sim.open = 1;
   sim.lift = near(sim.lift, bare && s && s < 3 ? 1 : 0, 5, dt); if (sim.lift < 0.003) sim.lift = 0; if (sim.build != null) sim.build += clamp(buildTo - sim.build, -dt * 2.4, dt * 1.5);
-  sim.detail = near(sim.detail, s >= 2 || sim.build != null ? 1 : 0, 5, dt); sim.out = near(sim.out, out && s === 2 ? 1 : 0, 6, dt); if (sim.out < 0.002) sim.out = 0; const cut = sim.out > 0.25;
+  sim.detail = near(sim.detail, s >= 2 || sim.build != null ? 1 : 0, 5, dt); sim.out = near(sim.out, out && s === 2 ? 1 : 0, 6, dt); if (sim.out < 0.002) sim.out = 0;
+}
+function step(dt) {
+  if (play === 2) { sim.dt = 0; if (pts.size && !turning && !sim.scrub && performance.now() - pressAt > 450) { setPlay(0); sim.held = true; sim.coast = 1.3; } else { if (!small()) settling(dt); return; } }   // press and hold lets it go again
+  if (small()) return stepSmall(dt);
+  const auto = playing(dt), t = cur(), s = st.stage, sp = SPEED[st.toy], slow = st.slow ? 0.45 : 1;
+  sim.dt = dt; sim.t += dt; sim.coast = Math.max(0, sim.coast - dt); if (sim.act) sim.coast = Math.max(sim.coast, 0.4); const go = (auto || sim.held || sim.coast > 0) && !sim.scrub; if (find && go && !sim.act && FIND[find]) act(FIND[find](t));
+  settling(dt); const cut = sim.out > 0.25;
   sim.power = near(sim.power, go ? 1 : 0, go ? 7 : 3.2, dt); if (sim.power < 0.004) sim.power = 0;
   const wantE = sp.th[s] * slow * (s === 3 && bigKey() === 'axle' ? 2.6 : 1), wantW = sp.ph[s] * slow * (s === 3 && bigKey() === 'axle' ? 2.6 : 1);
   if (st.toy === 'diesel') { sim.wE = near(sim.wE, go ? wantE : 0, go ? 3.4 : 1.7, dt); sim.wW = near(sim.wW, go && !cut ? wantW * clamp((sim.wE / wantE - 0.45) / 0.5) : 0, go ? 1.6 : 1.5, dt); }
@@ -161,42 +211,44 @@ function draw(dt) {
   t.root.position.set(plan.px + sim.x, s === 3 ? 9 : 0, 0); t.root.rotation.y = near(t.root.rotation.y, s === 3 && bigKey() === 'axle' ? -0.42 * sim.bend : 0, 5, dt || 0.03); t.update(sim);
   const under = cs.el < 0.02, b = bigNow(); road.visible = st.toy === 'car' && s < 3 && !under; track.visible = st.toy !== 'car' && s < 3 && !under; floor.visible = s < 3 && !under; floor.position.y = track.visible ? -13 : 0; wall.visible = shelf.visible = s === 3; shelf.position.set(plan.px, 8.6, 0); shelf.scale.set(t.len * plan.ps / 200 * 1.12, 1, 0.62);
   const roll = -((sim.scroll || 0) % SEG); road.userData.position.x = track.userData.position.x = roll;
-  for (const q in big) big[q].g.visible = q === bigKey() && sim.big > 0.02; if (sim.big > 0.02) { b.g.position.set(plan.bx, plan.by + (1 - ease(sim.big)) * 160, 0); b.update({ th: sim.th, ph: sim.ph, current: sim.current, flow: sim.flow, bend: sim.bend, dt }); }
+  for (const q in big) big[q].g.visible = q === bigKey() && sim.big > 0.02; if (sim.big > 0.02) { b.g.position.set(plan.bx, plan.by + (1 - ease(sim.big)) * 160, 0); b.update({ th: sim.th, ph: sim.ph, current: sim.current, flow: sim.flow, bend: sim.bend, dt: play === 2 ? 0 : dt }); }
   R.render(scene, cam); labels();
 }
 function tick(now) {
   requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; if (sim.resting) return;
-  step(dt); const moving = sim.held || sim.act || sim.power > 0 || sim.wE > 0 || sim.wW > 0; if (moving) dirty = Math.max(dirty, 90); if (dirty > 0) { dirty--; draw(dt); }   // draw nothing while nothing moves
+  step(dt); const moving = play !== 2 && (sim.held || play || sim.act || sim.power > 0 || sim.wE > 0 || sim.wW > 0); if (moving) dirty = Math.max(dirty, 90); if (dirty > 0) { dirty--; draw(dt); }   // draw nothing while nothing moves
 }
 
 /* ---------- labels and beat words, for the grown-up and older children ---------- */
-const tags = $('labels'), v3 = new T.Vector3(); let tagEls = [];
+const tags = $('labels'), v3 = new T.Vector3(); let tagEls = [], mark = null;
 function makeTags() {
   tags.replaceChildren(); tagEls = []; $('beats').replaceChildren(); const w = words(), add = (cls, text, pos) => { const e = document.createElement('span'); e.className = cls; e.textContent = text; tags.append(e); tagEls.push({ e, pos, w: 0 }); };
-  $('ring').hidden = !find; if (find) { add('find', WORDS.small[find].name, () => { const a = WORDS.small[find].at(cur()); return v3.set(a[0], a[1], a[2]); }); return; }
+  const b0 = beat(), at0 = b0 && (b0.at || (b0.part && cur().parts[b0.part].at)); mark = find ? () => WORDS.small[find].at(cur()) : at0 && !small() ? () => [at0[0], at0[1] + (b0.part === 'pass' ? (cur().parts.pass.rise || 0) * sim.out : 0), at0[2]] : null; $('ring').hidden = !mark; if (find) { add('find', WORDS.small[find].name, () => { const a = WORDS.small[find].at(cur()); return v3.set(a[0], a[1], a[2]); }); return; }
   if (small()) { if (st.names) { const q = part(); for (const g of q.tags) { const last = tagEls.length; add(g.cls, g.text(q.s), () => v3.set(...g.at(q.s))); tagEls[last].live = () => g.text(q.s); tagEls[last].side = g.side || 0; } } return; }
+  if (b0 && st.stage < 3) { if (mark && st.names && st.stage === 2) add(b0.part || 'find', b0.part ? w.names[b0.part] : b0.label, () => v3.set(...mark())); return; }   // one name at a time, beside the ring
   if (st.stage === 2 && st.names && sim.build == null) for (const p of ['push', 'pass', 'roll']) add(p, w.names[p], () => { const q = cur().parts[p], a = q.at; return v3.set(a[0] + sim.x, a[1] + (q.rise || 0) * sim.out, a[2]); });
   if (st.stage === 3) { if (st.names) for (const k in w.labels) { const b = bigNow(), a = b.anchors[k]; add('', w.labels[k], () => v3.set(a[0], a[1], 16).add(b.g.position)); }
     w.order.forEach(i => { const e = document.createElement('b'); e.textContent = w.beats[i]; e.dataset.i = i; $('beats').append(e); }); }
 }
 const OFF = { push: -34, pass: 30, roll: 34, find: -72 };
 function labels() {
-  const used = []; for (const g of tagEls) { if (g.live) { const q = g.live(); if (q !== g.e.textContent) { g.e.textContent = q; g.w = 0; } } const p = g.pos().project(cam); if (g.e.className === 'find') $('ring').style.transform = `translate(${(p.x + 1) / 2 * W}px,${(1 - p.y) / 2 * H}px)`; g.w = g.w || g.e.offsetWidth; const hh = 32; let x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H + (small() ? 0 : g.e.className === 'pass' && sim.out > 0.5 ? -40 : OFF[g.e.className] || 0); x += (g.side || 0) * (g.w / 2 + 4); x = clamp(x, g.w / 2 + 6, W - g.w / 2 - 6); y = clamp(y, sim.given ? 20 : 92, H - 76);
+  if (mark) { const p = v3.set(...mark()).project(cam); $('ring').style.transform = `translate(${(p.x + 1) / 2 * W}px,${(1 - p.y) / 2 * H}px)`; }
+  const used = []; for (const g of tagEls) { if (g.live) { const q = g.live(); if (q !== g.e.textContent) { g.e.textContent = q; g.w = 0; } } const p = g.pos().project(cam); g.w = g.w || g.e.offsetWidth; const hh = 32; let x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H + (small() ? 0 : mark ? OFF.find : g.e.className === 'pass' && sim.out > 0.5 ? -40 : OFF[g.e.className] || 0); x += (g.side || 0) * (g.w / 2 + 4); x = clamp(x, g.w / 2 + 6, W - g.w / 2 - 6); y = clamp(y, sim.given ? 20 : 92, H - 76);
     for (const u of used) if (Math.abs(u.x - x) < (u.w + g.w) / 2 + 4 && Math.abs(u.y - y) < hh) y = y >= u.y && u.y + hh <= H - 22 ? u.y + hh : u.y - hh; used.push({ x, y, w: g.w }); g.e.style.transform = `translate(${x - g.w / 2}px,${y - hh / 2}px)`; }
   if (st.stage === 3 && !small()) { const b = bigNow(), n = b.step; for (const e of $('beats').children) e.classList.toggle('on', st.toy === 'diesel' ? sim.current > 0.05 : +e.dataset.i === n); }
 }
 
 /* ---------- touch: anywhere on the stage makes it go ---------- */
 const pts = new Map(); let turning = false;
-stage.addEventListener('pointerdown', e => { if (e.target.closest('button,#rest,#views')) return; e.preventDefault(); Sound.wake(); pts.set(e.pointerId, [e.clientX, e.clientX, e.clientY, e.clientY]); sim.held = true; sim.coast = st.stage || small() ? 1.3 : 0.55; dirty = 90;
-  const h = small() && !hand && grabAt(e); if (h) { hand = { ...h, id: e.pointerId, acc: 0, far: 0, xy: [e.clientX, e.clientY], moved: !!h.g.press }; if (h.g.go === false) { sim.held = false; sim.coast = 0; } } });
-stage.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') stage.style.cursor = small() && grabAt(e) ? 'grab' : ''; return; } if (hand && hand.id === e.pointerId) return follow(e, p); const d = e.clientX - p[1], dy = e.clientY - p[3]; p[1] = e.clientX; p[3] = e.clientY;
-  if ((small() || st.stage === 1 || st.stage === 2) && pts.size === 1 && (turning || Math.hypot(e.clientX - p[0], e.clientY - p[2]) > 16)) { if (!turning) { view = { az: cs.az, el: cs.el }; turning = true; } view.az -= d * 0.0085; view.el = clamp(view.el + dy * 0.007, 0.04, 1.4); dirty = 90; if (view.name) { delete view.name; } chips(); }
-  if (st.stage === 3 && !small() && (sim.scrub || Math.abs(e.clientX - p[0]) > 14)) { sim.scrub = true; sim.coast = 0; const a = d * 0.022, t = cur(); if (st.toy === 'car') { const q = Math.max(-sim.th, st.cut ? a * t.ratio * 0.6 : a); sim.th += q; sim.ph += q / t.ratio; } else if (st.toy === 'steam') sim.ph += a * 0.7; else { sim.th += a; sim.ph += a * 0.35; sim.current = 1; sim.flow += a * 0.28; } sim.power = Math.max(sim.power, 0.4); dirty = 90; } });
+stage.addEventListener('pointerdown', e => { if (e.target.closest('button,#rest,#views')) return; e.preventDefault(); Sound.wake(); pts.set(e.pointerId, [e.clientX, e.clientX, e.clientY, e.clientY]); if (play) { pressAt = performance.now(); dirty = Math.max(dirty, 90); return; } sim.held = true; sim.coast = st.stage || small() ? 1.3 : 0.55; dirty = 90;
+  const h = small() && mine && !hand && grabAt(e); if (h) { hand = { ...h, id: e.pointerId, acc: 0, far: 0, xy: [e.clientX, e.clientY], moved: !!h.g.press }; if (h.g.go === false) { sim.held = false; sim.coast = 0; } } });
+stage.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) { if (e.pointerType === 'mouse') stage.style.cursor = small() && mine && grabAt(e) ? 'grab' : ''; return; } if (hand && hand.id === e.pointerId) return follow(e, p); const d = e.clientX - p[1], dy = e.clientY - p[3]; p[1] = e.clientX; p[3] = e.clientY;
+  if ((small() || st.stage === 1 || st.stage === 2) && pts.size === 1 && (turning || Math.hypot(e.clientX - p[0], e.clientY - p[2]) > (play ? 30 : 16))) { if (!turning) { view = { az: cs.az, el: cs.el }; turning = true; } view.az -= d * 0.0085; view.el = clamp(view.el + dy * 0.007, 0.04, 1.4); dirty = 90; if (view.name) { delete view.name; } chips(); }
+  if (st.stage === 3 && !small() && (sim.scrub || Math.abs(e.clientX - p[0]) > (play ? 30 : 14))) { sim.scrub = true; sim.coast = 0; const a = d * 0.022, t = cur(); if (st.toy === 'car') { const q = Math.max(-sim.th, st.cut ? a * t.ratio * 0.6 : a); sim.th += q; sim.ph += q / t.ratio; } else if (st.toy === 'steam') sim.ph += a * 0.7; else { sim.th += a; sim.ph += a * 0.35; sim.current = 1; sim.flow += a * 0.28; } sim.power = Math.max(sim.power, 0.4); dirty = 90; } });
 const lift = e => { pts.delete(e.pointerId); if (hand && hand.id === e.pointerId) letGo(); if (!pts.size) { sim.held = false; sim.scrub = turning = false; } }; addEventListener('pointerup', lift); addEventListener('pointercancel', lift); addEventListener('blur', () => { pts.clear(); letGo(); sim.held = sim.scrub = turning = false; });
 stage.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('dblclick', e => e.preventDefault());
-addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.code]; if (k && small() && !e.target.closest('input,dialog')) { e.preventDefault(); part().s.v = k * 3.4; dirty = 120; } });
-addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !e.target.closest('button,input,dialog')) { e.preventDefault(); Sound.wake(); sim.held = true; sim.coast = 1.3; dirty = 90; } }); addEventListener('keyup', e => { if (e.code === 'Space') sim.held = false; });
+addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowLeft: -1 }[e.code]; if (k && small() && !e.target.closest('input,dialog')) { e.preventDefault(); if (!mine) byHand(true); part().s.v = k * 3.4; dirty = 120; } });
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !e.target.closest('button,input,dialog')) { e.preventDefault(); Sound.wake(); if (play) return setPlay(play === 1 && (st.stage || small()) ? 2 : play === 1 ? 0 : 1); sim.held = true; sim.coast = 1.3; dirty = 90; } }); addEventListener('keyup', e => { if (e.code === 'Space') sim.held = false; });
 
 /* ---------- a finger on a handle or a wheel turns it, by the same angle, either way round ----------
    Pressing and holding still makes the machine go. Dragging anywhere else turns the view. */
@@ -221,7 +273,7 @@ function arrowShape(fat, g) { // a bent arrow with a head at both ends, or a str
   else { const l = 12; s.moveTo(-fat, -w); s.lineTo(l, -w); s.lineTo(l - fat * 0.4, -h); s.lineTo(l + 7.4 + fat * 1.6, 0); s.lineTo(l - fat * 0.4, h); s.lineTo(l, w); s.lineTo(-fat, w); } s.closePath(); return s; }
 const PI2 = Math.PI / 2;
 function showCues(dt) {
-  const q = part(), on = small(), idle = on && !hand && !sim.held && sim.power < 0.02 && !q.s.v; cueOn = near(cueOn, idle ? 1 : 0, idle ? 4 : 14, dt || 1); if (idle && cueOn < 0.98) dirty = Math.max(dirty, 3); cueM.forEach(m => { m.opacity = cueOn; }); cues.visible = on && cueOn > 0.02; if (!cues.visible) return;
+  const q = part(), on = small() && mine, idle = on && !hand && !sim.held && sim.power < 0.02 && !q.s.v; cueOn = near(cueOn, idle ? 1 : 0, idle ? 4 : 14, dt || 1); if (idle && cueOn < 0.98) dirty = Math.max(dirty, 3); cueM.forEach(m => { m.opacity = cueOn; }); cues.visible = on && cueOn > 0.02; if (!cues.visible) return;
   const L = q.grabs(q.s).filter(g => g.cue), key = st.part + q.s.pick + L.length; if (key !== cueKey) { cueKey = key; cues.children.forEach(c => c.children.forEach(m => m.geometry.dispose())); cues.clear(); L.forEach(g => { const c = new T.Group(); [1.2, 0].forEach((fat, i) => { const m = new T.Mesh(new T.ShapeGeometry(arrowShape(fat, g), 24), cueM[i]); m.renderOrder = 20 + i; cueM[i].side = 2; c.add(m); }); c.matrixAutoUpdate = false; cues.add(c); }); }
   L.forEach((g, i) => { const c = cues.children[i], [u, v] = g.turn ? g.u ? [g.u, g.v] : AX[g.axis] : [g.dir, g.side || [g.dir[1], -g.dir[0], 0]], U = new T.Vector3(...u), V = new T.Vector3(...v); c.matrix.makeBasis(U, V, U.clone().cross(V)); if (g.turn && g.tilt) c.matrix.multiply(new T.Matrix4().makeRotationZ(g.tilt)); c.matrix.setPosition(...(g.cueAt || g.at)); c.matrixWorldNeedsUpdate = true; });
 }
@@ -229,14 +281,15 @@ function showCues(dt) {
 /* ---------- ways to look, and building it up piece by piece ---------- */
 const same = (a, b) => Math.abs(Math.sin((a - b) / 2)) < 0.02;
 function look(name) { const v = VIEWS[name], on = view && view.name === name; view = on || !v ? null : { az: cs.az + Math.atan2(Math.sin(v[0] - cs.az), Math.cos(v[0] - cs.az)), el: v[1], name }; if (!view) cs.az = Math.atan2(Math.sin(cs.az), Math.cos(cs.az)); dirty = 120; Sound.wake(); chips(); }
+const SHORT = { 'Pivot near the load': 'By the load', 'In the middle': 'Middle', 'Near your hand': 'By your hand', 'Spring and damper': 'Both', 'Small turns big': 'Small to big', 'Big turns small': 'Big to small', 'Three in a row': 'Three' };   // on a phone
 function chips() {
-  const v = $('views'), s = small() ? 9 : st.stage, key = [s, st.part, find, small() && part().s.pick, st.toy, view && view.name, bare, buildTo, sim.build == null, sim.given].join(); if (v.dataset.k === key) return; v.dataset.k = key; const add = (text, on, fn, cls = '') => v.append(el('button', text, { on: fn, class: cls, ...(on === null ? {} : { 'aria-pressed': !!on }) })); v.replaceChildren(); if (!s || s === 3) return;
-  if (s === 9) { const q = part(); q.chips.forEach((c, i) => add(W < 520 && c.length > 13 ? c.replace('Pivot near the load', 'Near the load').replace('Spring and damper', 'Both') : c, q.s.pick === i, () => { q.s.pick = i; q.s.tapped = true; Sound.wake(); Sound.knock(); dirty = 200; chips(); makeTags(); panel(); })); return; }
+  const v = $('views'), s = small() ? 9 : st.stage, key = [s, st.part, find, small() && part().s.pick, st.toy, view && view.name, bare, buildTo, sim.build == null, sim.given].join(); if (v.dataset.k === key) return; if (s === 9 && v.dataset.p === st.part && v.children.length === part().chips.length) { v.dataset.k = key; [...v.children].forEach((b, i) => b.setAttribute('aria-pressed', i === part().s.pick)); return; } v.dataset.k = key; v.dataset.p = s === 9 ? st.part : ''; const add = (text, on, fn, cls = '') => v.append(el('button', text, { on: fn, class: cls, ...(on === null ? {} : { 'aria-pressed': !!on }) })); v.replaceChildren(); if (!s || s === 3) return;
+  if (s === 9) { const q = part(); q.chips.forEach((c, i) => add(W < 520 && SHORT[c] || c, q.s.pick === i, () => { Sound.wake(); if (play) { stay = true; setPlay(1); enter(tale.findIndex(b => b.pick === i)); return; } q.s.pick = i; q.s.tapped = true; Sound.knock(); dirty = 200; chips(); makeTags(); panel(); })); return; }
   if (find) { const k = find; add(`Back to the ${WORDS.small[k].name.toLowerCase()}`, null, () => pickPart(k), 'main'); }
   const n = cur().layers.length; if (sim.build != null) { add('Back', null, () => stepBuild(-1), buildTo > 1 ? '' : 'off'); v.append(el('span', `${buildTo} of ${n}`, { class: 'count' })); add(buildTo < n ? 'Next piece' : 'Start again', null, () => stepBuild(1), 'main'); add('Finish', null, () => stepBuild(0)); return; }
-  if (!find) for (const k in VIEWS) add(k, view && view.name === k, () => look(k)); if (!find) add('Body', !bare, () => { bare = !bare; Sound.wake(); Sound.knock(); dirty = 120; chips(); });
+  if (!find) for (const k in VIEWS) add(k, view && view.name === k, () => look(k)); if (!find) add('Body', !bare, () => { bare = lid = !bare; Sound.wake(); Sound.knock(); dirty = 120; chips(); });
 }
-function stepBuild(d) { const n = cur().layers.length; Sound.wake(); Sound.knock(); dirty = 200; if (!d) { sim.build = null; buildTo = 0; } else if (sim.build == null) { sim.build = 0; buildTo = 1; bare = false; out = false; } else if (d > 0 && buildTo === n) { sim.build = 0; buildTo = 1; } else buildTo = clamp(buildTo + d, 1, n); makeTags(); chips(); panel(); }
+function stepBuild(d) { const n = cur().layers.length; Sound.wake(); Sound.knock(); dirty = 200; if (!d) { sim.build = null; buildTo = 0; } else if (sim.build == null) { sim.build = 0; buildTo = 1; bare = false; out = false; if (play) steady(); } else if (d > 0 && buildTo === n) { sim.build = 0; buildTo = 1; } else buildTo = clamp(buildTo + d, 1, n); beatT = 0; if (play && sim.build == null) begin(); makeTags(); chips(); panel(); fit(); }
 
 /* ---------- the grown-up's panel ---------- */
 const el = (tag, text, o = {}) => { const e = document.createElement(tag); if (text) e.textContent = text; for (const k in o) k === 'on' ? e.addEventListener('click', o.on) : e.setAttribute(k, o[k]); return e; };
@@ -245,33 +298,42 @@ function panel() {
   $('toys').replaceChildren(...Object.keys(toys).map(k => { const b = el('button', '', { 'aria-pressed': k === st.toy, 'aria-label': WORDS[k].name, on: () => pickToy(k) }), i = el('img', '', { src: shots[k], alt: '' }); b.append(i); return b; }), (() => { const b = el('button', '', { 'aria-pressed': small(), 'aria-label': 'Small machines', on: () => pickPart(st.part) }); b.append(el('img', '', { src: shots.parts, alt: '' })); return b; })());
   $('steps').classList.toggle('small', small()); if (small()) return panelSmall();
   $('steps').replaceChildren(...STAGES.map((s, i) => { const b = el('button', s.name, { 'aria-pressed': i === st.stage, on: () => pickStage(i) }); const a = el('small', $('panel').clientWidth < 460 ? s.short : s.age); b.append(a); return b; }));
-  put('first', 'With the toy first.', c.first); $('say').className = c.say.join('').length < 26 ? 'line' : ''; $('say').replaceChildren(...c.say.map(x => el('span', x))); put('know', 'For you.', c.know); if (sim.build != null) { const q = WORDS.build(cur())[buildTo - 1]; put('first', `Piece ${buildTo}.`, q[1]); $('say').className = 'line'; $('say').replaceChildren(el('span', q[0])); put('know', 'For you.', q[2]); }
-  const T2 = []; if (find) { const q = WORDS.small[find]; put('first', q.name + '.', q.where(cur())); $('say').className = 'line'; $('say').replaceChildren(el('span', 'Here it is in the car.')); put('know', 'For you.', FIND[find] ? 'Touch the car to see it work again, and drag to look at it from another side.' : 'Touch and hold to make the car go, and drag to look at it from another side.'); $('tools').replaceChildren(tg(`Back to the ${q.name.toLowerCase()}`, null, () => pickPart(find), 'main'), tg('Look round the whole car', null, () => settle())); return; }
+  card();
+  const T2 = [];
+  if (find) { const q = WORDS.small[find]; $('tools').replaceChildren(tg(`Back to the ${q.name.toLowerCase()}`, null, () => pickPart(find), 'main'), tg('Look round the whole car', null, () => settle())); return; }
   if (st.stage === 1 || st.stage === 2) T2.push(tg(sim.build == null ? 'Build it up' : 'Stop building', null, () => stepBuild(sim.build == null ? 1 : 0), st.stage === 1 ? 'main' : ''));
-  if (st.stage === 2 && sim.build == null) T2.push(tg(out ? `Put the ${w.take} back` : `Take the ${w.take} out`, null, () => { out = !out; bare = out; chips(); Sound.wake(); Sound.knock(); dirty = 120; panel(); }, 'main'));
+  if (st.stage === 2 && sim.build == null) T2.push(tg(out ? `Put the ${w.take} back` : `Take the ${w.take} out`, null, () => { out = !out; bare = out; if (play) begin(); chips(); Sound.wake(); Sound.knock(); dirty = 120; panel(); }, 'main'));
   if (st.stage === 3 && st.toy === 'car') T2.push(tg(st.cut ? (rear6() ? 'Show the cylinders' : 'Show one cylinder') : 'Show the back axle', null, () => { st.cut = st.cut ? 0 : 1; sim.bend = 0; sim.big = 0.3; Sound.wake(); Sound.knock(); settle(); }, 'main'));
-  if (st.stage === 3 && bigKey() === 'axle') T2.push(tg(sim.bend ? 'Go straight' : 'Go round a bend', null, () => { sim.bend = sim.bend ? 0 : 1; Sound.wake(); dirty = 160; panel(); }, 'main'));
-  if (st.toy === 'car' && st.stage < 3 && sim.build == null) { const t = cur(); if (st.stage) for (const k of ['steer', 'bump', 'brake', 'gear']) T2.push(tg(ACTS[k].name, null, () => act(k))); if (t.work) T2.push(tg(t.work, null, () => act('work'))); }
+  if (st.stage === 3 && bigKey() === 'axle') T2.push(tg(sim.bend ? 'Go straight' : 'Go round a bend', null, () => { sim.bend = sim.bend ? 0 : 1; if (play) { setPlay(1); enter(sim.bend); } Sound.wake(); dirty = 160; panel(); }, 'main'));
+  if (st.toy === 'car' && st.stage < 3 && sim.build == null) { const t = cur(); if (st.stage) for (const k of ['steer', 'bump', 'brake', 'gear']) T2.push(tg(ACTS[k].name, null, () => ask(k))); if (t.work) T2.push(tg(t.work, null, () => ask('work'))); }
   if (st.stage === 0) T2.push(tg('Turn it over', flipped, () => { flipped = !flipped; dirty = 120; panel(); }));
-  T2.push(tg('See the real one', null, () => { real(); $('dReal').showModal(); $('dReal').scrollTop = 0; }), tg('Match your toy', null, () => { match(); $('dMatch').showModal(); }));
+  T2.push(tg('See the real one', null, () => { real(); show('dReal'); $('dReal').scrollTop = 0; }), tg('Match your toy', null, () => { match(); show('dMatch'); }));
   T2.push(tg('Slower', st.slow, () => { st.slow = !st.slow; save(); panel(); }));
-  if (st.stage < 3) T2.push(tg('Real size', st.real, () => { size(); $('dSize').showModal(); }));
+  if (st.stage < 3) T2.push(tg('Real size', st.real, () => { size(); show('dSize'); }));
   if (st.stage > 1) T2.push(tg('Names', st.names, () => { st.names = !st.names; save(); makeTags(); dirty = 5; panel(); }));
-  T2.push(tg('Sound', st.sound, () => { st.sound = Sound.on = !st.sound; if (st.sound) Sound.wake(); save(); panel(); }), tg('Using this together', null, () => { mins(); $('dAbout').showModal(); }));
+  T2.push(tg('Sound', st.sound, () => { st.sound = Sound.on = !st.sound; if (st.sound) Sound.wake(); save(); panel(); }), tg('Using this together', null, () => { mins(); show('dAbout'); }));
   $('tools').replaceChildren(...T2); $('restimg').src = shots[st.toy];
+}
+// the words: first what to do or point at, then what to say, then more for the grown-up
+const lines = say => { $('say').className = say.join('').length < 26 ? 'line' : ''; $('say').replaceChildren(...say.map(x => el('span', x))); };
+function card() {
+  const b = beat(); if (small()) { const w = WORDS.small[st.part], q = part(); if (b) put('first', 'Point to', w.point[q.s.pick]); else if (mine) put('first', `${w.mine} it yourself.`, w.hand); else put('first', 'Try it for real first.', w.first); lines(w.say[q.s.pick]); put('know', 'For you.', w.know); return; }
+  if (find) { const q = WORDS.small[find]; put('first', q.name + '.', q.where(cur())); lines(['Here it is in the car.']); $('say').className = 'line'; put('know', 'For you.', FIND[find] ? 'Touch the car to see it work again, and drag to look at it from another side.' : 'Touch and hold to make the car go, and drag to look at it from another side.'); return; }
+  if (sim.build != null) { const q = WORDS.build(cur())[buildTo - 1]; put('first', `Piece ${buildTo}.`, q[1]); lines([q[0]]); $('say').className = 'line'; put('know', 'For you.', q[2]); return; }
+  const c = words().s[st.stage]; if (b && b.point) put('first', 'Point to', b.point); else put('first', 'With the toy first.', c.first); lines(b && b.say || c.say); put('know', 'For you.', c.know);
 }
 const put = (id, lead, text) => { const p = $(id); p.replaceChildren(el('b', lead + ' '), document.createTextNode(text)); };
 const tg = (text, on, fn, cls) => { const b = el('button', text, { on: fn }); if (on !== null) b.setAttribute('aria-pressed', !!on); if (cls) b.className = cls; return b; };
 function panelSmall() {
   if (!shots['p_' + Simple.ORDER[0]]) Simple.ORDER.forEach(snapSmall);
   const w = WORDS.small[st.part], q = part(); $('steps').replaceChildren(...Simple.ORDER.map(k => { const b = el('button', '', { 'aria-pressed': k === st.part, on: () => pickPart(k) }); b.append(el('img', '', { src: shots['p_' + k], alt: '' }), el('span', WORDS.small[k].name)); return b; })); { const r = $('steps'), b = r.querySelector('[aria-pressed=true]'); if (r.dataset.at !== st.part || !r.scrollLeft) r.scrollLeft = b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; r.dataset.at = st.part; }
-  put('first', 'Try it for real first.', w.first); const say = w.say[q.s.pick]; $('say').className = say.join('').length < 26 ? 'line' : ''; $('say').replaceChildren(...say.map(x => el('span', x))); put('know', 'For you.', w.know);
-  $('tools').replaceChildren(tg('Where is it in the car?', null, showIn, 'main'), tg('Slower', st.slow, () => { st.slow = !st.slow; save(); panel(); }), tg('Names', st.names, () => { st.names = !st.names; save(); makeTags(); dirty = 5; panel(); }), tg('Sound', st.sound, () => { st.sound = Sound.on = !st.sound; if (st.sound) Sound.wake(); save(); panel(); }), tg('Using this together', null, () => { mins(); $('dAbout').showModal(); })); $('restimg').src = shots['p_' + st.part];
+  card();
+  $('tools').replaceChildren(tg(`${w.mine} it yourself`, mine, () => byHand(!mine), 'main'), tg('Where is it in the car?', null, showIn), tg('Slower', st.slow, () => { st.slow = !st.slow; save(); panel(); }), tg('Names', st.names, () => { st.names = !st.names; save(); makeTags(); dirty = 5; panel(); }), tg('Sound', st.sound, () => { st.sound = Sound.on = !st.sound; if (st.sound) Sound.wake(); save(); panel(); }), tg('Using this together', null, () => { mins(); show('dAbout'); })); $('restimg').src = shots['p_' + st.part];
 }
 function pickPart(k) { const was = small(); letGo(); find = null; if (was && k === st.part) return; st.toy = 'parts'; st.part = k; sim.power = 0; sim.coast = 0; settle(); if (!was) snapView = true; Sound.wake(); Sound.knock(); }
 // jump to the car and point at the same part there
 function showIn() { const k = st.part; st.toy = 'car'; st.stage = 2; Object.assign(sim, { x: 0, wE: 0, wW: 0, power: 0, out: 0, big: 0, open: 1, detail: 1 }); settle(k); snapView = true; Sound.knock(); if (FIND[k]) act(FIND[k](cur())); else { Sound.wake(); sim.coast = 3; } }
-function settle(at = null) { calm(); find = at; bare = !!at; sim.solid = at && /spring|brake|steering|wheel|screw/.test(at) ? 1 : 0; sim.tyres = at && /wheel|screw/.test(at) ? 1 : 0; sim.noBrakes = at === 'spring' && /over|tractor/.test(cur().kind); out = false; flipped = false; view = null; sim.build = null; buildTo = 0; cs.az = Math.atan2(Math.sin(cs.az), Math.cos(cs.az)); sim.held = false; sim.coast = 0; dirty = 150; Object.keys(toys).forEach(k => { toys[k].root.visible = k === st.toy; }); makeTags(); chips(); panel(); save(); resize(); }
+function settle(at = null) { calm(); find = at; bare = !!at; sim.solid = at && /spring|brake|steering|wheel|screw/.test(at) ? 1 : 0; sim.tyres = at && /wheel|screw/.test(at) ? 1 : 0; sim.noBrakes = at === 'spring' && /over|tractor/.test(cur().kind); out = lid = false; flipped = false; view = null; sim.build = null; buildTo = 0; cs.az = Math.atan2(Math.sin(cs.az), Math.cos(cs.az)); sim.held = false; sim.coast = 0; dirty = 150; Object.keys(toys).forEach(k => { toys[k].root.visible = k === st.toy; }); makeTags(); chips(); panel(); save(); resize(); if (play === 1 || (play && resume)) begin(); else if (play) setPlay(0); }
 function pickToy(k) { if (k === st.toy && !find) return; find = null; if (small()) snapView = true; st.toy = k; Object.assign(sim, { x: 0, wE: 0, wW: 0, power: 0, current: 0, out: 0, big: st.stage === 3 ? 0.3 : 0 }); settle(); Sound.wake(); Sound.knock(); }
 function pickStage(i) { if (i === st.stage && !find) return; find = null; st.stage = i; settle(); Sound.wake(); Sound.knock(); }
 function match() {
@@ -295,7 +357,7 @@ document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click
 
 /* ---------- handing over, and resting ---------- */
 function give(v) { sim.given = v; sim.playT = 0; document.body.classList.toggle('given', v); if (v && document.documentElement.requestFullscreen) { try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} } else if (!v && document.fullscreenElement) document.exitFullscreen().catch(() => {}); resize(); dirty = 120; }
-function rest(v) { sim.resting = v; document.body.classList.toggle('resting', v); Sound.roll(0); if (!v) { sim.playT = 0; give(false); } }
+function rest(v) { setPlay(0); sim.resting = v; document.body.classList.toggle('resting', v); Sound.roll(0); if (!v) { sim.playT = 0; give(false); } }
 $('give').addEventListener('click', () => { Sound.wake(); give(true); }); $('wake').addEventListener('click', () => rest(false));
 { const b = $('back'); let t0 = 0, id = 0; const run = () => { const p = (performance.now() - t0) / 1000; b.style.setProperty('--p', Math.min(100, p * 100) + '%'); if (p >= 1) { stop(); give(false); } else id = requestAnimationFrame(run); }, stop = () => { cancelAnimationFrame(id); id = 0; b.style.setProperty('--p', '0%'); };
   b.addEventListener('pointerdown', e => { e.stopPropagation(); t0 = performance.now(); run(); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, stop); b.addEventListener('keydown', e => { if (e.key === 'Enter') give(false); }); }
@@ -303,6 +365,6 @@ $('give').addEventListener('click', () => { Sound.wake(); give(true); }); $('wak
 /* ---------- start ---------- */
 new ResizeObserver(resize).observe(stage); resize(); Object.keys(toys).forEach(k => snap(k)); snapSmall('gears'); shots.parts = shots.p_gears; delete shots.p_gears; if (!WORDS[st.toy] || (!toys[st.toy] && !small())) st.toy = 'car'; settle(); sim.open = st.stage ? 1 : 0; sim.detail = st.stage >= 2 ? 1 : 0; sim.big = st.stage === 3 ? 1 : 0; sim.edge = 200; sim.half = 110; if (!small()) toys[st.toy].root.scale.setScalar(st.stage === 3 ? 0.52 : 1);
 document.fonts && document.fonts.ready.then(() => { tagEls.forEach(g => { g.w = 0; }); dirty = Math.max(dirty, 5); });
-window.__app = { act, ACTS, pickPart, showIn, choose: i => { const q = part(); q.s.pick = i; q.s.tapped = true; chips(); makeTags(); panel(); }, build, snap, shots, R, scene, cam, aimCam, redraw: () => { dirty = 5; }, st, sim, toys, big, pickToy, pickStage, take: v => { out = v; bare = v; panel(); chips(); }, look, stepBuild, body: v => { bare = !v; }, turn: (az, el) => { view = { az, el }; }, flip: v => { flipped = v; panel(); }, step, draw, give, rest, snapNow: () => { snapView = true; }, wake: () => { dirty = 200; } };
+window.__app = { act, ACTS, ask, setPlay, byHand, play: () => play, beat, tale: () => tale, SHOW, mine: () => mine, pickPart, showIn, choose: i => { const q = part(); q.s.pick = i; q.s.tapped = true; chips(); makeTags(); panel(); }, build, snap, shots, R, scene, cam, aimCam, redraw: () => { dirty = 5; }, st, sim, toys, big, pickToy, pickStage, take: v => { out = v; bare = v; panel(); chips(); }, look, stepBuild, body: v => { bare = lid = !v; }, turn: (az, el) => { view = { az, el }; }, flip: v => { flipped = v; panel(); }, step, draw, give, rest, snapNow: () => { snapView = true; }, wake: () => { dirty = 200; } };
 requestAnimationFrame(tick);
 }

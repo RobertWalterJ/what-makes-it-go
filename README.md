@@ -1,6 +1,6 @@
 # What makes it go
 
-A co-use app for a grown-up and a young child: three wooden toys (car, steam train, diesel-electric train) that roll, turn to glass, come apart, build up piece by piece and show how they work, in four stages from about 12 months to 5 and up. A fourth section holds twelve small machines whose handles, gears and wheels turn with a finger.
+A co-use app for a grown-up and a young child: three wooden toys (car, steam train, diesel-electric train) that roll, turn to glass, come apart, build up piece by piece and show how they work, in four stages from about 12 months to 5 and up. A fourth section holds twelve small machines. **Play** runs any of them by itself, step by step, with words to say and a part to point at, and Pause holds it still. **Turn it yourself** lets a finger turn the handles, gears and wheels of the small machines.
 
 **Open it:** https://robertwalterj.github.io/what-makes-it-go/ . In Chrome on Android, choose Install from the menu to give it its own icon. After the first visit it works with no connection.
 
@@ -14,11 +14,11 @@ Meant to be used beside a child, with the real toys on the floor. Canadian guida
 - `js/frames.js`: what holds everything together. Car floor and rails, truck ladder frame, steam plate frames, diesel underframe, suspension, steering, cabins
 - `js/machines.js`: the toys. Each is built in layers (`frame`, `run`, `engine` and so on), so it can be taken apart and built up
 - `js/big.js`: the enlarged cutaways (petrol cylinder, flat pair, back axle, steam cylinder and valve, generator and motor)
-- `js/simple.js`: the twelve small machines, each with its own motion worked out from geometry or simple physics. `grabs` lists what a finger can turn or push in each
-- `js/words.js`: everything the grown-up reads. Edit this to change the script
+- `js/simple.js`: the twelve small machines, each with its own motion worked out from geometry or simple physics. `grabs` lists what a finger can turn or push in each, once “Turn it yourself” is on
+- `js/words.js`: everything the grown-up reads. Edit this to change the script. `WORDS.show` and `WORDS.cut` are the steps of Play for the toys
 - `js/real.js`: photographs, recordings, numbers and links for the real machines. `HAVE` lists the files present in `media/`; anything not listed shows as a link
 - `js/sound.js`: sounds made in code, tied to visible motion. No music
-- `js/app.js`: stage, touch, turning things by hand, what the driver does (`ACTS`: steer, brake, change gear, bump), camera, views, build-up, panel, hand-over and rest
+- `js/app.js`: stage, touch, turning things by hand, what the driver does (`ACTS`: steer, brake, change gear, bump), Play (`story`, `playing`, and `SHOW` for the timing of the small machines), camera, views, build-up, panel, hand-over and rest
 - `media/`: pictures and recordings. Sources and licences are in `CREDITS.md`
 - `tests/mechanism.js`: checks gear ratios, meshing, valve timing, layout, the small machines and stopping behaviour. Run `node tests/mechanism.js`
 - `js/install.js`, `sw.js`, `manifest.webmanifest`, `icons/`: installing it and using it offline

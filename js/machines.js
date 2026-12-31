@@ -253,7 +253,7 @@ const Machines = (() => {
     const hot = new T.Color('#ffab84'), used = new T.Color('#d3e6f0'); let lastBeat = 0, bx = 0, puffT = 0, ft = 0;
     const valveX = ap => { const e = ap + vAng, ex = vA * Math.cos(e), ey = vA * Math.sin(e); return ex + Math.sqrt(vL * vL - (vy - ey) ** 2) - v0; };
     return {
-      root, m, throttle: thr, valveTop: lid0, ratio: 1, r: TR, h: 100, len: 156, zw: 46, ext: [-84, 84], view: { az: [0.34, 0.34, 0.26], el: [0.33, 0.3, 0.24] }, layers: [...lay.names, 'body'], puffs, valveX, tilt, levels: { crown: crown + 1.4, water: wl, tubes: rows[3] + tr },
+      root, m, throttle: thr, valveTop: lid0, cyl: [...C0, cz], ratio: 1, r: TR, h: 100, len: 156, zw: 46, ext: [-84, 84], view: { az: [0.34, 0.34, 0.26], el: [0.33, 0.3, 0.24] }, layers: [...lay.names, 'body'], puffs, valveX, tilt, levels: { crown: crown + 1.4, water: wl, tubes: rows[3] + tr },
       parts: { push: { o: null, at: [-20, 56, 0] }, pass: { o: main, at: [2, 26, 46], rise: 92 }, roll: { o: wheels.g, at: [-45, 17, 40] } },
       update(s) {
         const open = s.open > 0.001; inner.visible = open; setPass(m, s.detail); glass(m, skin, s, 2); lay.show(s); dress(s, 1, 7, wheelL, skin); m.wN.value = m.wF.value = 0; K.clear([...Object.values(m.near), ...Object.values(m.far)]); pins.forEach(p => { p.visible = open && (s.build == null || s.build > 5.9); }); wheels.turn(s.ph); m.pipe.color.copy(m.pass.color);
@@ -313,7 +313,7 @@ const Machines = (() => {
     for (const q of [0, 1]) { mk([[13.4, 57 + q * 3, 2], [16, 62 + q * 3, 4 + q], [19, 72 + q * 3, 4 + q], [24 + q * 2, 74 + q * 3, 0], [24 + q * 6, 73.6, -3]]); mk([[23.4 + q * 2.4, 52, -2], [23 + q * 2.4, 44, 4], [18, 36.4 + q * 2.6, 7], [0, 35 + q * 2.6, 7], [-16, 33 + q * 2.6, 7], [-24 - q * 2.4, 30, 7], [-25.6 - q * 2.6, 24.4, 5]]); mk([[29 + q * 2.4, 52, -2], [29.6 + q * 2.4, 42, 5], [28.6 + q * 2.4, 32, 7], [25.6 + q * 2.6, 24.4, 5]]); } D.wires.add(wires);
     const puffs = new Puffs(12, m.haze), shell = shellOf(whole, m.xB), wheelL = new T.Group(); wheelL.add(wheels.g); lay.done(inner); root.add(shell, inner, wheelL, puffs.group); let bp = 0, last = 0;
     return {
-      root, m, blades, lever, turbo, ratio: 0, r: TR, h: 96, len: 160, zw: 36, ext: [-86, 86], view: { az: [0.34, 0.36, 0.28], el: [0.33, 0.3, 0.24] }, layers: [...lay.names, 'body'], puffs,
+      root, m, blades, lever, turbo, gen: [3.4, cy, 6], ratio: 0, r: TR, h: 96, len: 160, zw: 36, ext: [-86, 86], view: { az: [0.34, 0.36, 0.28], el: [0.33, 0.3, 0.24] }, layers: [...lay.names, 'body'], puffs,
       parts: { push: { o: eng, at: [-42, 66, 6] }, pass: { o: wires, at: [0, 36, 14], rise: 78 }, roll: { o: wheels.g, at: [-45, 17, 40] } },
       update(s) {
         const op = s.open > 0.001; inner.visible = op; motors.forEach(q => { q.bull.visible = op && (s.build == null || s.build > 4.9); }); setPass(m, s.detail); glass(m, shell, s, 2); lay.show(s); dress(s, 1, 7, wheelL, shell); m.wN.value *= s.detail; m.wF.value *= s.detail; K.clear([...Object.values(m.near), ...Object.values(m.far)]); m.wire.color.copy(m.pass.color); wheels.turn(s.ph); puffs.step(s.dt);
