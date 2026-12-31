@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-CA"><head><meta charset="utf-8">
 <title>What makes it go</title>
-<meta name="description" content="Look inside wooden toy cars and trains with a young child: a car, a steam train and a diesel-electric train that turn to glass, come apart and build up piece by piece, and twelve small machines to try.">
+<meta name="description" content="Look inside wooden toy cars and trains with a young child: a car, a steam train and a diesel-electric train that turn to glass, come apart and build up piece by piece, and twelve small machines to turn by hand.">
 <meta name="theme-color" content="#8accea"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
@@ -59,7 +59,7 @@ a{color:var(--deep)}#why,#realBody{display:grid;gap:14px}#shapes,#colours{displa
  #panel{border-radius:26px 0 0 26px;max-height:none;height:100%;align-content:start;gap:16px;padding-top:max(18px,env(safe-area-inset-top))}#say{font-size:clamp(23px,2.9vw,40px)}}
 @media (min-width:1000px) and (min-height:640px){body{font-size:18.5px}#panel{padding-inline:24px;gap:22px}#card{gap:18px}#steps button{min-height:60px}}
 @media (max-height:480px){#panel{gap:9px}#toys button{height:48px;width:64px}#toys img{height:36px;width:52px}#give{height:48px}#say{font-size:22px}}
-@media (max-width:639px){#panel{gap:9px;padding-top:10px;border-radius:22px 22px 0 0}#card{gap:7px}#panel{grid-auto-rows:max-content;padding-bottom:0}#tools{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin-inline:-18px;padding:8px 18px max(12px,env(safe-area-inset-bottom));scrollbar-width:none;position:sticky;bottom:0;background:var(--paper)}#labels span{font-size:15px;padding:2px 10px 3px}#tools button{flex:none}#say{font-size:24px}}
+@media (max-width:639px){[data-toy=parts] #panel{max-height:47vh}#steps.small{display:flex;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding:4px 14px;border-radius:0}#steps.small button{flex:0 0 66px;padding:5px 0 7px}#steps.small img{width:62px;height:42px}#panel{gap:9px;padding-top:10px;border-radius:22px 22px 0 0}#card{gap:7px}#panel{grid-auto-rows:max-content;padding-bottom:0}#tools{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin-inline:-18px;padding:8px 18px max(12px,env(safe-area-inset-bottom));scrollbar-width:none;position:sticky;bottom:0;background:var(--paper)}#labels span{font-size:15px;padding:2px 10px 3px}#tools button{flex:none}#say{font-size:24px}}
 @media (max-width:420px){#views{gap:4px;padding:0 4px}#views button{padding:0 11px;font-size:15px}#toys{gap:4px}#toys button{width:55px}#toys img{width:49px}#give{padding:0 11px;font-size:15px}body{font-size:16px}#steps button{font-size:15px}}
 @media (prefers-reduced-motion:reduce){body{transition:none}#ring::after{animation:none}}
 </style></head>
@@ -86,7 +86,8 @@ a{color:var(--deep)}#why,#realBody{display:grid;gap:14px}#shapes,#colours{displa
 <p><b>Toy, words, touch, toy.</b> Do the thing with the real toy, say the words, then let your child touch the screen, then go back to the toy.</p>
 <p><b>Follow the eyes.</b> Looking at a wheel? Talk about the wheel. Wandering off? That is the end, and a good one.</p>
 <p><b>Red makes the push, yellow passes it along, the wheels roll.</b> The colours mean the same thing in every machine.</p>
-  <p><b>Turn it, open it, build it.</b> In the second and third stages, drag across a toy to turn it round, tap Body to take the glass body off, or tap “Build it up” to start from the bare frame. The gear button at the top opens twelve small machines found in a car.</p>
+  <p><b>Turn it, open it, build it.</b> In the second and third stages, drag across a toy to turn it round, tap Body to take the glass body off, or tap “Build it up” to start from the bare frame. In the car, the buttons at the bottom steer it, brake, change gear and send it over a bump. Each one runs once and stops.</p>
+  <p><b>Small machines.</b> The gear button at the top opens twelve small machines found in a car. White arrows show what to turn or push. Put a finger on a handle, a gear or a wheel and go round in a circle: it turns with your finger, either way. Hold a finger still anywhere else and the machine runs by itself.</p>
 <div><h3>Resting</h3><p>When you hand it over, the toy stops by itself after this long. The number is a design choice. No study we found sets one.</p></div><div class="pick" id="mins"></div>
 <div id="keep" hidden><h3>Keep it on this device</h3><p>Install it to get its own icon and use it without a connection.</p><button class="btn" id="install">Install</button></div>
 <p><b>Lock the screen in.</b> Android: Settings, search for “app pinning”. iPhone and iPad: Settings, Accessibility, Guided Access.</p>

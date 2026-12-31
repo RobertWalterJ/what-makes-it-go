@@ -201,6 +201,12 @@ const Kit = (() => {
     }
   }
 
+  // pale marks that run round a closed outline, so a belt or a chain can be seen moving
+  class Runner {
+    constructor(shape, n, w, mat, len = 1, t = 0.34) { const q = shape.getPoints(24).filter((a, i, l) => !i || a.distanceTo(l[i - 1]) > 1e-4); if (q[0].distanceTo(q[q.length - 1]) < 1e-3) q.pop(); this.q = q; this.at = [0]; for (let i = 0; i < q.length; i++) this.at.push(this.at[i] + q[i].distanceTo(q[(i + 1) % q.length])); this.L = this.at[q.length]; this.n = n; this.mesh = new T.InstancedMesh(new T.BoxGeometry(len, t, w), mat, n); this.mesh.frustumCulled = false; this.o = new T.Object3D(); this.set(0); }
+    set(d) { for (let k = 0; k < this.n; k++) { const u = ((d + k * this.L / this.n) % this.L + this.L) % this.L; let i = 0; while (this.at[i + 1] < u) i++; const a = this.q[i], b = this.q[(i + 1) % this.q.length], f = (u - this.at[i]) / (this.at[i + 1] - this.at[i]); this.o.position.set(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, 0); this.o.rotation.z = Math.atan2(b.y - a.y, b.x - a.x); this.o.updateMatrix(); this.mesh.setMatrixAt(k, this.o.matrix); } this.mesh.instanceMatrix.needsUpdate = true; }
+  }
+
   /* ---------- cotton-ball puffs that grow, drift and shrink away ---------- */
   class Puffs {
     constructor(n, mat) { this.p = []; this.group = new T.Group(); const g = new T.IcosahedronGeometry(1, 3);
@@ -231,6 +237,6 @@ const Kit = (() => {
   const mix = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const ease = t => t * t * (3 - 2 * t);
   const near = (cur, to, rate, dt) => to + (cur - to) * Math.exp(-rate * dt);
-  return { T, TAU, initTextures, xray, clear, wood, paint, steel, glow, stripes, poly, rect, ring, slab, mesh, box, turned, rod, tube, gear, group, at, wheel, carWheel, trainWheel, inset, bevelGear, metal, bake, half, casing, cog, flames, spring, loop, Beads, Puffs, slider, aim, conrod, mix, clamp, ease, near };
+  return { T, TAU, initTextures, xray, clear, wood, paint, steel, glow, stripes, poly, rect, ring, slab, mesh, box, turned, rod, tube, gear, group, at, wheel, carWheel, trainWheel, inset, bevelGear, metal, bake, half, casing, cog, flames, spring, loop, Beads, Runner, Puffs, slider, aim, conrod, mix, clamp, ease, near };
 })();
 if (typeof module !== 'undefined') module.exports = Kit;
