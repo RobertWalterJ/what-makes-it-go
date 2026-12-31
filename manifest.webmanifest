@@ -1,0 +1,18 @@
+{
+  "id": "/what-makes-it-go/",
+  "name": "What makes it go",
+  "short_name": "What makes it go",
+  "description": "Look inside wooden toy cars and trains with a young child, and try twelve small machines.",
+  "lang": "en-CA",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#8accea",
+  "theme_color": "#8accea",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

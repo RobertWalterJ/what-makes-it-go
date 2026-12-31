@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en-CA"><head><meta charset="utf-8">
+<title>What makes it go</title>
+<meta name="description" content="Look inside wooden toy cars and trains with a young child: a car, a steam train and a diesel-electric train that turn to glass, come apart and build up piece by piece, and twelve small machines to try.">
+<meta name="theme-color" content="#8accea"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Gabarito;font-weight:400 900;font-display:swap;src:url(fonts/gabarito.woff2) format("woff2")}
+:root{--field:#8accea;--deep:#0f4c6b;--ink:#14242e;--red:#d63a2c;--yel:#f5b51c;--paper:#fff;--soft:#eef4f7}
+[data-toy=steam]{--field:#f4b9bd;--deep:#8c2234;--soft:#fbf0f0}[data-toy=diesel]{--field:#a5d9bb;--deep:#14573a;--soft:#eef7f1}[data-toy=parts]{--field:#c9c7ec;--deep:#3a3478;--soft:#f1f0fa}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{color-scheme:light;background:var(--field);color:var(--ink);font:500 17px/1.45 Gabarito,"Trebuchet MS",system-ui,sans-serif;overflow:hidden;transition:background .5s;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#app{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#stage{position:relative;overflow:hidden;touch-action:none;cursor:pointer}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+#toys{position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));display:flex;gap:6px}
+#toys button{width:76px;height:58px;border-radius:16px;background:#ffffff70;display:grid;place-items:center}
+#toys button[aria-pressed=true]{background:#fff;box-shadow:0 3px 0 #0002}#toys img{width:64px;height:46px;object-fit:contain;pointer-events:none}
+#give{position:absolute;z-index:3;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));height:58px;padding:0 18px;border-radius:16px;background:var(--deep);color:#fff;font-weight:700}
+#labels{position:absolute;inset:0;pointer-events:none;z-index:2}
+#labels span{position:absolute;left:0;top:0;padding:3px 12px 4px;border-radius:99px;background:#fff;font-weight:700;font-size:16px;white-space:nowrap;will-change:transform}
+#labels .push{background:var(--red);color:#fff}#labels .pass{background:var(--yel)}#labels .roll{background:var(--ink);color:#fff}
+#beats{position:absolute;z-index:2;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+#beats b{padding:6px 14px 7px;border-radius:12px;background:#ffffff80;font-weight:700;font-size:17px;line-height:1.1;text-align:center}#beats b.on{background:var(--ink);color:#fff}
+#views{position:absolute;z-index:3;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:6px;padding:0 8px;pointer-events:none}
+#views button{pointer-events:auto;min-height:44px;padding:0 15px;border-radius:13px;background:#ffffff8c;font-weight:700;font-size:16px;white-space:nowrap}#views button[aria-pressed=true]{background:var(--ink);color:#fff}#views .main{background:var(--yel)}#views .off{opacity:.4}#views .count{align-self:center;font-weight:700;padding:0 4px}
+#panel{background:var(--paper);border-radius:26px 26px 0 0;padding:14px max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:grid;gap:12px;max-height:56vh;overflow:auto;user-select:text;-webkit-user-select:text}
+#steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--soft);border-radius:18px;padding:4px}
+#steps button{border-radius:14px;padding:7px 4px 8px;min-height:52px;font-weight:700;font-size:15.5px;line-height:1.12}#steps small{display:block;font-weight:500;font-size:13px;margin-top:3px}
+#steps button[aria-pressed=true]{background:var(--deep);color:#fff}
+#steps.small{grid-template-columns:repeat(6,minmax(0,1fr))}#steps.small button{padding:4px 0 6px;min-height:0;font-size:13.5px;display:grid;justify-items:center;gap:1px;border-radius:12px}#steps.small img{width:100%;height:40px;object-fit:contain;pointer-events:none}
+#labels .find{background:var(--ink);color:#fff}#ring{position:absolute;left:-34px;top:-34px;width:68px;height:68px;z-index:2;pointer-events:none}#ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:6px solid var(--ink);animation:ring 1.1s ease-in-out infinite alternate}@keyframes ring{to{transform:scale(1.22)}}
+#card{display:grid;gap:10px}
+#say{margin:0;font-weight:700;font-size:clamp(23px,3.1vh + 4px,30px);line-height:1.16;color:var(--deep)}#say span{display:block}#say.line span{display:inline-block;margin-right:.32em}
+#card p{margin:0;max-width:72ch}#card p b{font-weight:700}
+#tools{display:flex;flex-wrap:wrap;gap:6px}
+#tools button,.btn{min-height:44px;padding:0 15px;border-radius:13px;background:var(--soft);font-weight:600;font-size:16px}
+#tools button[aria-pressed=true]{background:var(--ink);color:#fff}#tools .main{background:var(--yel)}#tools .main[aria-pressed=true]{background:var(--yel);color:var(--ink);box-shadow:inset 0 0 0 3px var(--ink)}
+.given #panel,.given #toys,.given #give,.given #labels,.given #beats,.given #views,.given #ring{display:none}
+#back{display:none;position:absolute;z-index:4;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:58px;height:58px;border-radius:50%;background:conic-gradient(var(--ink) var(--p,0%),#ffffff66 0);touch-action:none}
+#back::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--field)}.given #back{display:block}
+#rest{position:absolute;inset:0;z-index:5;display:none;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px;background:var(--deep);color:#fff;cursor:default}
+.resting #rest{display:grid}#rest img{width:min(60vw,300px)}#rest h2{font-size:clamp(34px,8vw,52px);line-height:1.05;margin:0}#rest p{margin:0;max-width:34ch}
+#rest button{margin-top:6px;background:#fff;color:var(--deep)}
+dialog{border:0;border-radius:24px;padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100% - 24px);color:var(--ink);background:#fff}dialog::backdrop{background:#0a1a24a8}
+dialog>div{padding:22px;display:grid;gap:16px}dialog h2{margin:0;font-size:28px;line-height:1.1}dialog h3{margin:0;font-size:18px}dialog p{margin:0}
+.pick{display:flex;flex-wrap:wrap;gap:8px}.pick button{min-height:48px;min-width:48px;border-radius:14px;background:var(--soft);padding:0 16px;font-weight:600}.pick button[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
+.sw button{padding:0;width:52px;height:52px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--deep);height:44px;margin:0}input[type=number]{width:96px;height:46px;border:2px solid var(--deep);border-radius:12px;padding:0 10px;font-size:18px}
+#cardbox{border:3px dashed var(--deep);border-radius:10px;display:grid;place-items:center;max-width:100%;margin:auto;background:var(--soft);text-align:center;font-size:15px}
+a{color:var(--deep)}#why,#realBody{display:grid;gap:14px}#shapes,#colours{display:grid;gap:12px}dialog .row:has(h2){flex-wrap:nowrap;align-items:start}#realBody figure{margin:0;display:grid;gap:6px}#realBody img{width:100%;height:auto;border-radius:14px;display:block}#realBody small{display:block;font-size:13.5px;opacity:.78}#realBody h3{margin-top:8px}#realBody dl{margin:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:6px 14px}#realBody dt{font-weight:700}#realBody dd{margin:0}#realBody ul{margin:0;padding-left:20px;display:grid;gap:8px}.hear{display:flex;gap:12px;align-items:center}.hear .btn{flex:none;min-width:84px;background:var(--deep);color:#fff}.sw .txt{width:auto;padding:0 16px}
+@media (min-width:900px),(orientation:landscape) and (min-width:640px){
+ #app{grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(300px,36vw,430px)}.given #app{grid-template-columns:minmax(0,1fr)}
+ #panel{border-radius:26px 0 0 26px;max-height:none;height:100%;align-content:start;gap:16px;padding-top:max(18px,env(safe-area-inset-top))}#say{font-size:clamp(23px,2.9vw,40px)}}
+@media (min-width:1000px) and (min-height:640px){body{font-size:18.5px}#panel{padding-inline:24px;gap:22px}#card{gap:18px}#steps button{min-height:60px}}
+@media (max-height:480px){#panel{gap:9px}#toys button{height:48px;width:64px}#toys img{height:36px;width:52px}#give{height:48px}#say{font-size:22px}}
+@media (max-width:639px){#panel{gap:9px;padding-top:10px;border-radius:22px 22px 0 0}#card{gap:7px}#panel{grid-auto-rows:max-content;padding-bottom:0}#tools{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin-inline:-18px;padding:8px 18px max(12px,env(safe-area-inset-bottom));scrollbar-width:none;position:sticky;bottom:0;background:var(--paper)}#labels span{font-size:15px;padding:2px 10px 3px}#tools button{flex:none}#say{font-size:24px}}
+@media (max-width:420px){#views{gap:4px;padding:0 4px}#views button{padding:0 11px;font-size:15px}#toys{gap:4px}#toys button{width:55px}#toys img{width:49px}#give{padding:0 11px;font-size:15px}body{font-size:16px}#steps button{font-size:15px}}
+@media (prefers-reduced-motion:reduce){body{transition:none}#ring::after{animation:none}}
+</style></head>
+<body data-toy="car">
+<div id="app">
+ <main id="stage" aria-label="The toy. Touch and hold anywhere to make it go.">
+  <canvas id="gl"></canvas><div id="labels"></div><div id="ring" hidden></div><div id="beats"></div><div id="views" role="group" aria-label="Ways to look at it"></div>
+  <nav id="toys" aria-label="Choose a toy"></nav>
+  <button id="give">Hand it over</button>
+  <button id="back" aria-label="Hold for one second to bring the grown-up panel back"></button>
+  <div id="rest"><img id="restimg" alt=""><h2>Your turn on the floor</h2><p>The screen is resting. Pick up the real one and keep going.</p><button class="btn" id="wake">Done playing here</button></div>
+ </main>
+ <section id="panel" aria-label="For the grown-up">
+  <div id="steps" role="group" aria-label="How far inside to look"></div>
+  <div id="card"><p id="first"></p><p id="say"></p><p id="know"></p></div>
+  <div id="tools"></div>
+ </section>
+</div>
+<dialog id="dMatch"><div><div class="row"><h2>Match your toy</h2><button class="btn" data-close>Done</button></div><p>Pick the closest shape and colour. At this age a picture in the wrong colour can stop standing for the toy in the hand. The six shapes are IKEA’s two current LILLABO sets of three: fire truck, sports car and tow truck, and excavator, police car and race car.</p><div id="shapes"></div><div id="colours"></div></div></dialog>
+<dialog id="dReal"><div><div class="row"><h2 id="realName"></h2><button class="btn" data-close>Done</button></div><div id="realBody"></div></div></dialog>
+<dialog id="dSize"><div><div class="row"><h2>Real size</h2><button class="btn" data-close>Done</button></div><p>Hold a bank card against the screen and slide until the outline matches. The toy will then appear at its true length, so the real one can park beside it. On a phone, turn the phone sideways.</p><div id="cardbox"><span>bank card</span></div><input type="range" id="ppm" min="2.6" max="9" step="0.02" aria-label="Outline size"><label class="row"><span>Length of the real toy, in centimetres</span><input type="number" id="len" min="4" max="30" step="0.1" inputmode="decimal"></label><button class="btn" id="sizeOn"></button></div></dialog>
+<dialog id="dAbout"><div id="why"><div class="row"><h2>Using this together</h2><button class="btn" data-close>Done</button></div>
+<p><b>Under two, the real toy is the lesson.</b> The Canadian Paediatric Society does not recommend screen time for children younger than two, apart from video-chatting with caring adults. At that age treat this as your prop: a quick look, then back to the floor. Skipping it is fine too.</p>
+<p><b>Toy, words, touch, toy.</b> Do the thing with the real toy, say the words, then let your child touch the screen, then go back to the toy.</p>
+<p><b>Follow the eyes.</b> Looking at a wheel? Talk about the wheel. Wandering off? That is the end, and a good one.</p>
+<p><b>Red makes the push, yellow passes it along, the wheels roll.</b> The colours mean the same thing in every machine.</p>
+  <p><b>Turn it, open it, build it.</b> In the second and third stages, drag across a toy to turn it round, tap Body to take the glass body off, or tap “Build it up” to start from the bare frame. The gear button at the top opens twelve small machines found in a car.</p>
+<div><h3>Resting</h3><p>When you hand it over, the toy stops by itself after this long. The number is a design choice. No study we found sets one.</p></div><div class="pick" id="mins"></div>
+<div id="keep" hidden><h3>Keep it on this device</h3><p>Install it to get its own icon and use it without a connection.</p><button class="btn" id="install">Install</button></div>
+<p><b>Lock the screen in.</b> Android: Settings, search for “app pinning”. iPhone and iPad: Settings, Accessibility, Guided Access.</p>
+<p>Wooden trains with magnets and small parts are mostly rated for age three and up. Check couplings for loose magnets, and stay within arm’s reach.</p></div></dialog>
+<script src="js/three.min.js"></script><script src="js/parts.js"></script><script src="js/works.js"></script><script src="js/frames.js"></script>
+<script src="js/machines.js"></script><script src="js/big.js"></script><script src="js/simple.js"></script><script src="js/words.js"></script><script src="js/real.js"></script><script src="js/sound.js"></script><script src="js/app.js"></script><script src="js/install.js"></script>
+</body></html>

@@ -1,0 +1,25 @@
+# What makes it go
+
+Notes for Claude sessions working in this repo. Read `README.md` for the layout.
+
+- Public repository. Keep personal details out of code, docs, tests, pictures and commit messages. Pages speak of "your child", with no names or ages of a real child.
+- Before pushing: `node tests/mechanism.js`, `node tools/stamp.js`, `node tests/offline.js`. Look at the screens too, at phone (390 x 800) and tablet (1180 x 820) sizes.
+- Colour rule everywhere: red makes the push, yellow passes it along, the wheels roll. Springs are blue.
+- Keep the mechanics true. If a ratio, layout or motion changes, change the check in `tests/mechanism.js` with it, and say in the words what is simplified.
+- At the first stage nothing moves until it is touched, and it stops by itself. No rewards, scores, music or adverts.
+- Plain, direct words in Canadian spelling. No em dashes.
+- Credit every picture, sound and library in `CREDITS.md`. A picture or sound in `media/` must also be listed in `HAVE` in `js/real.js`.
+
+## Installed app rules (shared address)
+
+This app shares its address with other apps, so browser storage and install records are shared.
+
+- The manifest `id` stays `/what-makes-it-go/`. `scope` and `start_url` stay in this folder, with no `#fragment`. Changing any of them makes Chrome treat it as a new app.
+- localStorage keys start with `whatgoes:`, caches with `whatgoes-`.
+- The service worker deletes only caches with its own prefix, and never calls the global `caches.match()`.
+- Never serve `manifest.webmanifest` from a cache.
+- Never suggest clearing site data for the whole address: it resets every other app's saved progress.
+
+## GitHub Actions
+
+There are no workflows. GitHub Pages serves the `main` branch as it is. Batch changes into one push.
