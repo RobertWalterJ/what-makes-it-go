@@ -107,7 +107,7 @@ const Big = (() => {
     for (const s of [-1, 1]) g.add(at(slab(rect(-22, -8.4, 22, 8.4, 2), -10, -6, m.redD, 0.6), s * 56, 0, 0)); const cs = slab(poly([[-36, -9, 6], [-34, -37, 20], [34, -37, 20], [36, -9, 6], [36, 9, 6], [30, 34, 14], [11, 44, 4], [11, 62, 2], [-11, 62, 2], [-11, 44, 4], [-30, 34, 14], [-36, 9, 6]]), -40, -36, m.redD, 0.8); g.add(cs);
     // two lengths of road under the wheels, so a slow wheel and a quick wheel can be told apart
     let dd = 0, bend = 0; const dash = [-1, 1].map(s => { const d = at(new T.Group(), s * (WX + 11), 0, -wr - 1); d.add(slab(rect(-15, -48, 15, 62, 3), -3, -2, paint('#8794a0'), 0.3)); const st = []; for (let i = 0; i < 5; i++) { const b = at(box(3, 11, 0.8, paint('#ffffff'), 1, 0.2), s * 0, 0, -1.4); d.add(b); st.push(b); } g.add(d); return st; }); const MIX = 0.5;
-    return { g, w: 236, h: 112, cx: 0, cy: 7, anchors: { a: [44, 54], b: [-54, 26], c: [44, -27], d: [WX + 8, 47] }, teeth: { FD, NS }, delta: 0, parts: { pin, rg, carrier, spid, sides },
+    return { g, w: 236, h: 120, cx: 0, cy: 12, anchors: { a: [44, 54], b: [-54, 26], c: [44, -27], d: [WX + 8, 47] }, teeth: { FD, NS }, delta: 0, parts: { pin, rg, carrier, spid, sides },
       update(s) {
         const dph = this.last == null ? 0 : s.ph - this.last; this.last = s.ph; bend = mix(bend, s.bend || 0, 1 - Math.exp(-4 * (s.dt || 0))); dd += dph * MIX * bend; this.delta = dd; this.bend = bend;
         pin.rotation.z = s.ph * FD[1] / FD[0]; carrier.rotation.x = -s.ph; sides[0].S.rotation.x = -(s.ph + dd); sides[1].S.rotation.x = -(s.ph - dd); spid.forEach(k => { k.rotation.z = dd * NS[0] / NS[1]; }); sides.forEach((q, i) => { q.k.rotation.z = PI / NS[0]; });

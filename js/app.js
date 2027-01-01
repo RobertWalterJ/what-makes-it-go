@@ -170,7 +170,7 @@ function keepAwake() { const w = navigator.wakeLock; if (play !== 1) { if (awake
 $('play').addEventListener('click', () => { Sound.wake(); setPlay(play === 1 ? (st.stage || small() ? 2 : 0) : 1); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.roll(0); if (play === 1) setPlay(st.stage || small() ? 2 : 0); } });
 // a window on top holds the show, and closing it carries on
-const show = id => { if (play === 1) { setPlay(st.stage || small() ? 2 : 0); resume = play === 2; } $(id).showModal(); }; document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => { if (resume) { resume = false; if (play === 2) setPlay(1); } }));
+const show = id => { if (play === 1) { setPlay(st.stage || small() ? 2 : 0); resume = play === 2; } $(id).showModal(); }; document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => { if (resume && !document.querySelector('dialog[open]')) { resume = false; if (play === 2) setPlay(1); } }));
 // a button for something the driver does: while playing, jump to that part of the story
 function ask(k) { if (play) { const i = tale.findIndex(b => b.act === k); if (i >= 0) { setPlay(1); enter(i); return; } setPlay(0); } act(k); }
 function byHand(v) { if (v) setPlay(0); mine = v; if (v) Sound.knock(); dirty = 200; panel(); fit(); }
@@ -283,11 +283,12 @@ const same = (a, b) => Math.abs(Math.sin((a - b) / 2)) < 0.02;
 function look(name) { const v = VIEWS[name], on = view && view.name === name; view = on || !v ? null : { az: cs.az + Math.atan2(Math.sin(v[0] - cs.az), Math.cos(v[0] - cs.az)), el: v[1], name }; if (!view) cs.az = Math.atan2(Math.sin(cs.az), Math.cos(cs.az)); dirty = 120; Sound.wake(); chips(); }
 const SHORT = { 'Pivot near the load': 'By the load', 'In the middle': 'Middle', 'Near your hand': 'By your hand', 'Spring and damper': 'Both', 'Small turns big': 'Small to big', 'Big turns small': 'Big to small', 'Three in a row': 'Three' };   // on a phone
 function chips() {
-  const v = $('views'), s = small() ? 9 : st.stage, key = [s, st.part, find, small() && part().s.pick, st.toy, view && view.name, bare, buildTo, sim.build == null, sim.given].join(); if (v.dataset.k === key) return; if (s === 9 && v.dataset.p === st.part && v.children.length === part().chips.length) { v.dataset.k = key; [...v.children].forEach((b, i) => b.setAttribute('aria-pressed', i === part().s.pick)); return; } v.dataset.k = key; v.dataset.p = s === 9 ? st.part : ''; const add = (text, on, fn, cls = '') => v.append(el('button', text, { on: fn, class: cls, ...(on === null ? {} : { 'aria-pressed': !!on }) })); v.replaceChildren(); if (!s || s === 3) return;
+  const v = $('views'), s = small() ? 9 : st.stage, key = [s, st.part, find, small() && part().s.pick, st.toy, view && view.name, bare, buildTo, sim.build == null, sim.given, W < 520].join(); if (v.dataset.k === key) return; if (s === 9 && v.dataset.p === st.part && v.children.length === part().chips.length) { v.dataset.k = key; [...v.children].forEach((b, i) => b.setAttribute('aria-pressed', i === part().s.pick)); return; } v.dataset.k = key; v.dataset.p = s === 9 ? st.part : ''; const add = (text, on, fn, cls = '') => v.append(el('button', text, { on: fn, class: cls, ...(on === null ? {} : { 'aria-pressed': !!on }) })); v.replaceChildren(); if (!s || s === 3) return;
   if (s === 9) { const q = part(); q.chips.forEach((c, i) => add(W < 520 && SHORT[c] || c, q.s.pick === i, () => { Sound.wake(); if (play) { stay = true; setPlay(1); enter(tale.findIndex(b => b.pick === i)); return; } q.s.pick = i; q.s.tapped = true; Sound.knock(); dirty = 200; chips(); makeTags(); panel(); })); return; }
   if (find) { const k = find; add(`Back to the ${WORDS.small[k].name.toLowerCase()}`, null, () => pickPart(k), 'main'); }
   const n = cur().layers.length; if (sim.build != null) { add('Back', null, () => stepBuild(-1), buildTo > 1 ? '' : 'off'); v.append(el('span', `${buildTo} of ${n}`, { class: 'count' })); add(buildTo < n ? 'Next piece' : 'Start again', null, () => stepBuild(1), 'main'); add('Finish', null, () => stepBuild(0)); return; }
-  if (!find) for (const k in VIEWS) add(k, view && view.name === k, () => look(k)); if (!find) add('Body', !bare, () => { bare = lid = !bare; Sound.wake(); Sound.knock(); dirty = 120; chips(); });
+  const turns = Object.keys(VIEWS); if (!find) { if (W < 520) add('Turn it', null, () => { const i = view ? turns.indexOf(view.name) : -1; if (i === turns.length - 1) look(view.name); else look(turns[i + 1]); }); else for (const k in VIEWS) add(k, view && view.name === k, () => look(k)); }   // on a phone one button goes through the four sides
+  if (!find) add(bare ? 'Body on' : 'Body off', null, () => { bare = lid = !bare; Sound.wake(); Sound.knock(); dirty = 120; chips(); }); if (!find) add('Build it up', null, () => stepBuild(1), st.stage === 1 ? 'main' : '');
 }
 function stepBuild(d) { const n = cur().layers.length; Sound.wake(); Sound.knock(); dirty = 200; if (!d) { sim.build = null; buildTo = 0; } else if (sim.build == null) { sim.build = 0; buildTo = 1; bare = false; out = false; if (play) steady(); } else if (d > 0 && buildTo === n) { sim.build = 0; buildTo = 1; } else buildTo = clamp(buildTo + d, 1, n); beatT = 0; if (play && sim.build == null) begin(); makeTags(); chips(); panel(); fit(); }
 
@@ -299,20 +300,15 @@ function panel() {
   $('steps').classList.toggle('small', small()); if (small()) return panelSmall();
   $('steps').replaceChildren(...STAGES.map((s, i) => { const b = el('button', s.name, { 'aria-pressed': i === st.stage, on: () => pickStage(i) }); const a = el('small', $('panel').clientWidth < 460 ? s.short : s.age); b.append(a); return b; }));
   card();
-  const T2 = [];
+  const T2 = [], acts = [], wide = $('panel').clientWidth, slim = wide < 460;
   if (find) { const q = WORDS.small[find]; $('tools').replaceChildren(tg(`Back to the ${q.name.toLowerCase()}`, null, () => pickPart(find), 'main'), tg('Look round the whole car', null, () => settle())); return; }
-  if (st.stage === 1 || st.stage === 2) T2.push(tg(sim.build == null ? 'Build it up' : 'Stop building', null, () => stepBuild(sim.build == null ? 1 : 0), st.stage === 1 ? 'main' : ''));
-  if (st.stage === 2 && sim.build == null) T2.push(tg(out ? `Put the ${w.take} back` : `Take the ${w.take} out`, null, () => { out = !out; bare = out; if (play) begin(); chips(); Sound.wake(); Sound.knock(); dirty = 120; panel(); }, 'main'));
+  if (st.stage === 2 && sim.build == null) { const what = slim ? w.take.replace('drive ', '') : w.take; T2.push(tg(wide < 320 ? `${what[0].toUpperCase() + what.slice(1)} ${out ? 'in' : 'out'}` : out ? `Put the ${what} back` : `Take the ${what} out`, null, () => { out = !out; bare = out; if (play) begin(); chips(); Sound.wake(); Sound.knock(); dirty = 120; panel(); }, 'main')); }
   if (st.stage === 3 && st.toy === 'car') T2.push(tg(st.cut ? (rear6() ? 'Show the cylinders' : 'Show one cylinder') : 'Show the back axle', null, () => { st.cut = st.cut ? 0 : 1; sim.bend = 0; sim.big = 0.3; Sound.wake(); Sound.knock(); settle(); }, 'main'));
   if (st.stage === 3 && bigKey() === 'axle') T2.push(tg(sim.bend ? 'Go straight' : 'Go round a bend', null, () => { sim.bend = sim.bend ? 0 : 1; if (play) { setPlay(1); enter(sim.bend); } Sound.wake(); dirty = 160; panel(); }, 'main'));
-  if (st.toy === 'car' && st.stage < 3 && sim.build == null) { const t = cur(); if (st.stage) for (const k of ['steer', 'bump', 'brake', 'gear']) T2.push(tg(ACTS[k].name, null, () => ask(k))); if (t.work) T2.push(tg(t.work, null, () => ask('work'))); }
+  if (st.toy === 'car' && st.stage < 3 && sim.build == null) { const t = cur(), brief = { bump: 'Bump', gear: 'Gears' }; if (st.stage) for (const k of ['steer', 'bump', 'brake', 'gear']) acts.push(tg(slim && brief[k] || ACTS[k].name, null, () => ask(k))); if (t.work) acts.push(tg(t.work, null, () => ask('work'))); }
   if (st.stage === 0) T2.push(tg('Turn it over', flipped, () => { flipped = !flipped; dirty = 120; panel(); }));
-  T2.push(tg('See the real one', null, () => { real(); show('dReal'); $('dReal').scrollTop = 0; }), tg('Match your toy', null, () => { match(); show('dMatch'); }));
-  T2.push(tg('Slower', st.slow, () => { st.slow = !st.slow; save(); panel(); }));
-  if (st.stage < 3) T2.push(tg('Real size', st.real, () => { size(); show('dSize'); }));
-  if (st.stage > 1) T2.push(tg('Names', st.names, () => { st.names = !st.names; save(); makeTags(); dirty = 5; panel(); }));
-  T2.push(tg('Sound', st.sound, () => { st.sound = Sound.on = !st.sound; if (st.sound) Sound.wake(); save(); panel(); }), tg('Using this together', null, () => { mins(); show('dAbout'); }));
-  $('tools').replaceChildren(...T2); $('restimg').src = shots[st.toy];
+  T2.push(tg(wide < 320 || slim && st.stage > 1 ? 'The real one' : 'See the real one', null, () => { real(); show('dReal'); $('dReal').scrollTop = 0; }), moreButton());
+  const row = el('div'); row.append(...acts); $('tools').replaceChildren(...(acts.length ? [row] : []), ...T2); $('restimg').src = shots[st.toy];
 }
 // the words: first what to do or point at, then what to say, then more for the grown-up
 const lines = say => { $('say').className = say.join('').length < 26 ? 'line' : ''; $('say').replaceChildren(...say.map(x => el('span', x))); };
@@ -324,18 +320,30 @@ function card() {
 }
 const put = (id, lead, text) => { const p = $(id); p.replaceChildren(el('b', lead + ' '), document.createTextNode(text)); };
 const tg = (text, on, fn, cls) => { const b = el('button', text, { on: fn }); if (on !== null) b.setAttribute('aria-pressed', !!on); if (cls) b.className = cls; return b; };
+// everything that is not about the toy in front of you lives in one list
+const moreButton = () => { const b = tg('More', null, () => { more(); show('dMore'); }); b.setAttribute('aria-haspopup', 'dialog'); return b; };
+function more() {
+  const flip = (name, note, on, fn) => { const b = el('button', name, { role: 'switch', 'aria-checked': !!on, on: () => { fn(); save(); b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); panel(); } }); b.append(el('small', note), el('i')); return b; };
+  const open = (name, note, id, fn) => { const b = el('button', name, { on: () => { $('dMore').close(); fn(); show(id); $(id).scrollTop = 0; } }); b.append(el('small', note), el('span', '', { class: 'go' })); return b; };
+  const L = [flip('Sound', 'It follows what moves. There is no music.', st.sound, () => { st.sound = Sound.on = !st.sound; if (st.sound) Sound.wake(); }), flip('Slow motion', 'About half speed, for pointing at things.', st.slow, () => { st.slow = !st.slow; })];
+  if (small() || st.stage > 1) L.push(flip('Names', 'Labels on the parts.', st.names, () => { st.names = !st.names; makeTags(); dirty = 5; }));
+  if (!small()) { L.push(open('Match your toy', 'Choose the shape and colour of the one in your hand.', 'dMatch', match)); if (st.stage < 3) L.push(open('Real size', 'Show it as long as the real one, side by side.', 'dSize', size)); }
+  L.push(open('Using this together', 'How to use it with a young child, and when it rests.', 'dAbout', mins));
+  const a = el('a', 'Drive them in Toy room', { href: 'https://robertwalterj.github.io/toy-room/', target: '_blank', rel: 'noopener' }); a.append(el('small', 'The same toys in a playroom. Opens the other app.'), el('span', '', { class: 'go' })); L.push(a); $('moreList').replaceChildren(...L);
+}
+$('know').addEventListener('click', () => { st.know = !st.know; save(); fold(); if (play) steady(); fit(); dirty = 20; }); const fold = () => { $('know').classList.toggle('open', !!st.know); $('know').setAttribute('aria-expanded', !!st.know); }; fold();
 function panelSmall() {
   if (!shots['p_' + Simple.ORDER[0]]) Simple.ORDER.forEach(snapSmall);
   const w = WORDS.small[st.part], q = part(); $('steps').replaceChildren(...Simple.ORDER.map(k => { const b = el('button', '', { 'aria-pressed': k === st.part, on: () => pickPart(k) }); b.append(el('img', '', { src: shots['p_' + k], alt: '' }), el('span', WORDS.small[k].name)); return b; })); { const r = $('steps'), b = r.querySelector('[aria-pressed=true]'); if (r.dataset.at !== st.part || !r.scrollLeft) r.scrollLeft = b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; r.dataset.at = st.part; }
   card();
-  $('tools').replaceChildren(tg(`${w.mine} it yourself`, mine, () => byHand(!mine), 'main'), tg('Where is it in the car?', null, showIn), tg('Slower', st.slow, () => { st.slow = !st.slow; save(); panel(); }), tg('Names', st.names, () => { st.names = !st.names; save(); makeTags(); dirty = 5; panel(); }), tg('Sound', st.sound, () => { st.sound = Sound.on = !st.sound; if (st.sound) Sound.wake(); save(); panel(); }), tg('Using this together', null, () => { mins(); show('dAbout'); })); $('restimg').src = shots['p_' + st.part];
+  $('tools').replaceChildren(tg(`${w.mine} it yourself`, mine, () => byHand(!mine), 'main'), tg($('panel').clientWidth < 320 ? 'In the car' : 'Find it in the car', null, showIn), moreButton()); $('restimg').src = shots['p_' + st.part];
 }
-function pickPart(k) { const was = small(); letGo(); find = null; if (was && k === st.part) return; st.toy = 'parts'; st.part = k; sim.power = 0; sim.coast = 0; settle(); if (!was) snapView = true; Sound.wake(); Sound.knock(); }
+function pickPart(k) { const was = small(); letGo(); find = null; if (was && k === st.part) return; st.toy = 'parts'; st.part = k; sim.power = 0; sim.coast = 0; settle(); greet(); if (!was) snapView = true; Sound.wake(); Sound.knock(); }
 // jump to the car and point at the same part there
 function showIn() { const k = st.part; st.toy = 'car'; st.stage = 2; Object.assign(sim, { x: 0, wE: 0, wW: 0, power: 0, out: 0, big: 0, open: 1, detail: 1 }); settle(k); snapView = true; Sound.knock(); if (FIND[k]) act(FIND[k](cur())); else { Sound.wake(); sim.coast = 3; } }
 function settle(at = null) { calm(); find = at; bare = !!at; sim.solid = at && /spring|brake|steering|wheel|screw/.test(at) ? 1 : 0; sim.tyres = at && /wheel|screw/.test(at) ? 1 : 0; sim.noBrakes = at === 'spring' && /over|tractor/.test(cur().kind); out = lid = false; flipped = false; view = null; sim.build = null; buildTo = 0; cs.az = Math.atan2(Math.sin(cs.az), Math.cos(cs.az)); sim.held = false; sim.coast = 0; dirty = 150; Object.keys(toys).forEach(k => { toys[k].root.visible = k === st.toy; }); makeTags(); chips(); panel(); save(); resize(); if (play === 1 || (play && resume)) begin(); else if (play) setPlay(0); }
 function pickToy(k) { if (k === st.toy && !find) return; find = null; if (small()) snapView = true; st.toy = k; Object.assign(sim, { x: 0, wE: 0, wW: 0, power: 0, current: 0, out: 0, big: st.stage === 3 ? 0.3 : 0 }); settle(); Sound.wake(); Sound.knock(); }
-function pickStage(i) { if (i === st.stage && !find) return; find = null; st.stage = i; settle(); Sound.wake(); Sound.knock(); }
+function pickStage(i) { if (i === st.stage && !find) return; find = null; st.stage = i; settle(); greet(); Sound.wake(); Sound.knock(); }
 function match() {
   const re = () => { build(st.toy); snap(st.toy); settle(); match(); };
   $('shapes').replaceChildren(...(st.toy === 'car' ? [el('h3', 'Shape'), (() => { const d = el('div', '', { class: 'pick' }); for (const k in Machines.CARS) d.append(el('button', Machines.CARS[k].name, { 'aria-pressed': st.shape === k, on: () => { st.shape = k; re(); } })); return d; })(), ...((Machines.CARS[st.shape] || {}).note ? [el('p', Machines.CARS[st.shape].note)] : [])] : []));
@@ -355,16 +363,21 @@ function size() { const b = $('cardbox'); $('ppm').value = st.ppm; $('len').valu
 function mins() { $('mins').replaceChildren(...[2, 3, 5, 10].map(n => el('button', n + ' minutes', { 'aria-pressed': st.mins === n, on: () => { st.mins = n; save(); mins(); } }))); }
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 
+/* ---------- the first visit, and short notes ---------- */
+function greet() { const on = !st.seen && !small() && !play && !sim.given && st.stage === 0; $('hint').textContent = 'Touch and hold. It goes.'; $('hint').hidden = $('touch').hidden = !on; }
+const seen = () => { if (!st.seen) { st.seen = true; save(); } greet(); }; stage.addEventListener('pointerdown', seen, true);
+let noteT; const note = text => { $('note').textContent = text; $('note').classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => $('note').classList.remove('on'), 4500); };
+
 /* ---------- handing over, and resting ---------- */
-function give(v) { sim.given = v; sim.playT = 0; document.body.classList.toggle('given', v); if (v && document.documentElement.requestFullscreen) { try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} } else if (!v && document.fullscreenElement) document.exitFullscreen().catch(() => {}); resize(); dirty = 120; }
+function give(v) { sim.given = v; sim.playT = 0; document.body.classList.toggle('given', v); if (v && document.documentElement.requestFullscreen) { try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} } else if (!v && document.fullscreenElement) document.exitFullscreen().catch(() => {}); greet(); resize(); dirty = 120; }
 function rest(v) { setPlay(0); sim.resting = v; document.body.classList.toggle('resting', v); Sound.roll(0); if (!v) { sim.playT = 0; give(false); } }
-$('give').addEventListener('click', () => { Sound.wake(); give(true); }); $('wake').addEventListener('click', () => rest(false));
-{ const b = $('back'); let t0 = 0, id = 0; const run = () => { const p = (performance.now() - t0) / 1000; b.style.setProperty('--p', Math.min(100, p * 100) + '%'); if (p >= 1) { stop(); give(false); } else id = requestAnimationFrame(run); }, stop = () => { cancelAnimationFrame(id); id = 0; b.style.setProperty('--p', '0%'); };
-  b.addEventListener('pointerdown', e => { e.stopPropagation(); t0 = performance.now(); run(); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, stop); b.addEventListener('keydown', e => { if (e.key === 'Enter') give(false); }); }
+$('give').addEventListener('click', () => { Sound.wake(); give(true); note('To get your buttons back, hold the lock for one second.'); }); $('wake').addEventListener('click', () => rest(false));
+{ const b = $('back'); let t0 = 0, id = 0; const run = () => { const p = (performance.now() - t0) / 1000; b.style.setProperty('--p', Math.min(100, p * 100) + '%'); if (p >= 1) { stop(); $('note').classList.remove('on'); give(false); } else id = requestAnimationFrame(run); }, stop = () => { cancelAnimationFrame(id); id = 0; b.style.setProperty('--p', '0%'); };
+  b.addEventListener('pointerdown', e => { e.stopPropagation(); t0 = performance.now(); run(); note('Keep holding.'); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, stop); b.addEventListener('keydown', e => { if (e.key === 'Enter') give(false); }); }
 
 /* ---------- start ---------- */
 new ResizeObserver(resize).observe(stage); resize(); Object.keys(toys).forEach(k => snap(k)); snapSmall('gears'); shots.parts = shots.p_gears; delete shots.p_gears; if (!WORDS[st.toy] || (!toys[st.toy] && !small())) st.toy = 'car'; settle(); sim.open = st.stage ? 1 : 0; sim.detail = st.stage >= 2 ? 1 : 0; sim.big = st.stage === 3 ? 1 : 0; sim.edge = 200; sim.half = 110; if (!small()) toys[st.toy].root.scale.setScalar(st.stage === 3 ? 0.52 : 1);
-document.fonts && document.fonts.ready.then(() => { tagEls.forEach(g => { g.w = 0; }); dirty = Math.max(dirty, 5); });
+greet(); document.fonts && document.fonts.ready.then(() => { tagEls.forEach(g => { g.w = 0; }); dirty = Math.max(dirty, 5); });
 window.__app = { act, ACTS, ask, setPlay, byHand, play: () => play, beat, tale: () => tale, SHOW, mine: () => mine, pickPart, showIn, choose: i => { const q = part(); q.s.pick = i; q.s.tapped = true; chips(); makeTags(); panel(); }, build, snap, shots, R, scene, cam, aimCam, redraw: () => { dirty = 5; }, st, sim, toys, big, pickToy, pickStage, take: v => { out = v; bare = v; panel(); chips(); }, look, stepBuild, body: v => { bare = lid = !v; }, turn: (az, el) => { view = { az, el }; }, flip: v => { flipped = v; panel(); }, step, draw, give, rest, snapNow: () => { snapView = true; }, wake: () => { dirty = 200; } };
 requestAnimationFrame(tick);
 }
