@@ -29,7 +29,23 @@ const Hear = (() => {
     // the note of the spring goes up as it is squashed and down as it stretches
     spring(s, dt) { const c = s.w - s.yb, v = rate('c', c, dt), up = abs(rate('w', s.w, dt)); S.roll(clamp(abs(s.roll)) * 0.5, 'floor'); S.hum(s.pick === 2 ? 0 : clamp(abs(v) / 120) * (s.pick ? 0.55 : 0.3), 330 + 15 * c, 0.03); z.t = (z.t || 0) - dt; if (up > 55 && z.t < 0) { z.t = 0.28; S.hit(s.pick === 2 ? 'body' : 'soft', s.pick === 2 ? 0.85 : 0.5); if (s.pick === 2) S.hit('wheel', 0.5, { wait: 0.05 }); } },
     // air rushes in while the valve is open. It shuts with a tick
-    cam(s) { S.wind(clamp(s.h / 9) * 0.5 * clamp(abs(s.hv) / 1.5, 0, 1), 900 + 70 * s.h, 0.8); if (reached('shut', s.h < 0.15)) S.hit('tooth', 0.75, { pitch: 0.9 }); if (reached('open', s.h > 0.8)) S.hit('wheel', 0.25, { pitch: 1.3 }); }
+    cam(s) { S.wind(clamp(s.h / 9) * 0.5 * clamp(abs(s.hv) / 1.5, 0, 1), 900 + 70 * s.h, 0.8); if (reached('shut', s.h < 0.15)) S.hit('tooth', 0.75, { pitch: 0.9 }); if (reached('open', s.h > 0.8)) S.hit('wheel', 0.25, { pitch: 1.3 }); },
+    // two cars rolling: the wood floor first, and the rug under it, which hardly makes a sound. On the board, each block scrapes in its own way
+    grip(s) { if (s.pick) { const v = s.slides, w = Math.max(...v), k = v.indexOf(w); S.roll(0); S.rub(clamp(w / 130) * 0.85, [820, 430, 620][k], [90, 50, 120][k], [0.6, 1, 0.3][k]); s.us.forEach((u, i) => { if (reached('b' + i, u < 15.6)) S.hit('block', [0.6, 0.45, 0.5][i], { pitch: [1, 0.85, 0.9][i] }); }); if (past('c', s.th * 24)) S.hit('tooth', 0.4); return; }
+      S.rub(0); S.roll(clamp(s.vs[0] / 110), 'wood', s.vs[0] / 44); if (reached('go', s.ph === 1)) S.hit('wheel', 0.7); if (reached('rug', s.ph === 2 && !s.vs[1])) S.hit('soft', 0.4); },
+    // a leg sliding, a bridge coming down, a block going over
+    blocks(s, dt) { const v = abs(rate('v', s.pick === 0 ? s.d : s.pick === 1 ? s.mx : 0, dt)), down = s.pick === 0 ? s.an : s.pick === 1 ? s.a1 : s.ft; S.rub(s.pick === 1 && s.a1 ? 0 : clamp(v / 30) * 0.5, 520, 48, 0.9); if (past('n', s.bump || 0)) { S.hit('block', 0.95, { pitch: 0.8 }); S.hit('block', 0.5, { wait: 0.09, pitch: 0.9 }); } if (s.pick === 2 && past('c', s.th * 30)) S.hit('tooth', 0.4); if (s.pick === 0) S.roll(s.an && s.cx ? clamp(abs(rate('x', s.cx, dt)) / 90) : 0, 'wood'); if (reached('back', down < 0.01)) S.hit('block', 0.35); },
+    // a spoon going into water, and butter dropping in
+    warm(s, dt) { const v = Math.max(...s.low.map((q, i) => abs(rate('l' + i, q, dt)))); S.wind(clamp(v / 2) * 0.35, 620, 0.9); s.low.forEach((q, i) => { if (reached('in' + i, q > 0.9)) S.hit(i ? 'wheel' : 'steel', 0.3, { pitch: i ? 0.8 : 1.2 }); }); if (s.drop) S.hit('soft', 0.75, { wait: 0.5, pitch: 1.5 }); },
+    // the engine pops, the water gurgles as it goes by, the fan blows
+    cooling(s) { if (reached('p', !!s.pop)) S.hit('bang', 0.28 + 0.2 * s.fire, { pitch: 1.1 }); S.wind(0.42 * s.fan, 760, 0.7); S.hum(s.fan * 0.22, 410, 0.1); S.rub(clamp(s.flow / 50) * 0.3, 640, 17, 1); },
+    // the squeeze gets tighter and higher, then the pop. A diesel's pop is harder, with a knock to it
+    diesel(s) { const sq = s.stroke === 3 ? s.k / Math.PI - 3 : 0, on = abs(s.w) > 0.15 ? 1 : 0, only = s.pick; S.hum(on * 0.5 * sq, 170 + (only === 0 ? 300 : 460) * sq * sq, 0.03); S.wind(on * (s.stroke === 2 ? 0.45 : s.stroke === 1 ? 0.5 : 0) * Math.sin(s.k % Math.PI), s.stroke === 2 ? 1300 : 620, 0.9); if (reached('pop', s.stroke === 0) && on) { if (only !== 1) { S.hit('tooth', 0.8, { pitch: 1.9 }); S.hit('bang', 0.8, { wait: 0.03, pitch: 1.1 }); } if (only !== 0) { S.hit('bang', 1, { wait: only === 2 ? 0.15 : 0.04, pitch: 0.82, gap: 0 }); S.hit('wheel', 0.9, { wait: only === 2 ? 0.16 : 0.05, pitch: 1.3 }); } } },
+    // only the switch makes a sound. Light is silent
+    light(s) { if (reached('in', s.shut)) S.hit(s.pick ? 'block' : 'latch', s.pick ? 0.5 : 0.9, { pitch: s.pick ? 1.3 : 1.2 }); if (reached('out', !s.shut)) S.hit(s.pick ? 'wheel' : 'latch', 0.5, { pitch: 1.4 }); },
+    // a hum that climbs as it speeds up, and a tick from the brushes at each half turn
+    motor(s) { const v = clamp(abs(s.w) / 5.5); if (reached('in', s.on)) S.hit('latch', 0.8, { pitch: 1.3 }); if (reached('out', !s.on)) S.hit('latch', 0.4, { pitch: 1.5 }); S.hum(v * 0.5, 190 + 330 * v, 0.06); if (past('t', s.a / Math.PI - 0.5)) S.hit('tooth', 0.5 * clamp(0.3 + v), { pitch: 1.5 }); },
+    generator(s) { const v = clamp(abs(s.w) / 5.2); S.hum(v * 0.42, 170 + 300 * v + (s.pick === 2 ? 60 * clamp(abs(s.vw) / 5) : 0), 0.06); if (past('t', s.a / Math.PI - 0.5)) S.hit('tooth', 0.45 * clamp(0.3 + v), { pitch: 1.4 }); S.wind(s.pick === 1 ? 0.7 * s.tap : 0, 1250, 0.45); if (s.pick === 1 && past('w', s.a / TAU * 12)) S.hit('soft', 0.35 * v, { pitch: 1.7 }); }
   };
 
   /* ---------- the car and the trains ---------- */

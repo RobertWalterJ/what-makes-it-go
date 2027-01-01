@@ -6,6 +6,7 @@ Notes for Claude sessions working in this repo. Read `README.md` for the layout.
 - Before pushing: `node tests/mechanism.js`, `node tests/screens.js` (at 390 800, 1180 820, 740 340 and 360 640), `node tools/stamp.js`, `node tests/offline.js`. Look at the screens too, at phone (390 x 800) and tablet (1180 x 820) sizes.
 - The reader is a grown-up with one free hand and a small child on the lap. Only buttons about the toy in view go on the main screen, and none may run off the edge. Settings and reading go in More. Background reading ("For you") folds to one line on a phone. Toy room uses the same names and places for the same things: keep the two alike.
 - Colour rule everywhere: red makes the push, yellow passes it along, the wheels roll. Springs are blue.
+- In `js/energy.js`: orange is warm, blue is cool, bright dots are electricity. Each machine is worked out from simple physics and checked in `tests/mechanism.js`; whatever is simplified is said in its words.
 - Keep the mechanics true. If a ratio, layout or motion changes, change the check in `tests/mechanism.js` with it, and say in the words what is simplified.
 - At the first stage nothing moves until it is touched, and it stops by itself. No rewards, scores, music or adverts.
 - Play never starts by itself and always stops by itself. While it is on, a touch on the picture must not interrupt it, and the panel must not change size, or the picture jumps while someone is pointing at it.

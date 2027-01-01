@@ -172,8 +172,10 @@ const Simple = (() => {
         grabs: () => [spin('z', [0, y, 26], 27, -1, { cue: 34, tilt: -PI / 3 })] };
     }
   };
-  const ORDER = ['wheel', 'ramp', 'lever', 'pulley', 'screw', 'gears', 'gearbox', 'clutch', 'brake', 'steering', 'spring', 'cam'], built = {};
+  // the rest are in energy.js. They are made the same way, with the same helpers
+  const more = f => Object.assign(make, f({ base, one, stretch, coil, X, toyWheel, ball, crank, run, spin, get m() { return m; }, get wd() { return wd; } }));
+  const ORDER = ['wheel', 'grip', 'ramp', 'lever', 'pulley', 'screw', 'blocks', 'gears', 'gearbox', 'clutch', 'brake', 'steering', 'spring', 'cam', 'warm', 'cooling', 'diesel', 'light', 'motor', 'generator'], built = {};
   function get(k) { if (!m) { m = Machines.mats({}); Machines.setPass(m, 1); wd = wood(); } if (!built[k]) { const q = make[k](); q.key = k; q.s = { pick: q.start || 0, go: 0, dt: 1e-4, roll: 0, v: 0, held: false }; q.grabs = q.grabs || (() => []); q.g.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); q.step(q.s); built[k] = q; } return built[k]; }
-  return { ORDER, get };
+  return { ORDER, get, more };
 })();
 if (typeof module !== 'undefined') module.exports = Simple;
