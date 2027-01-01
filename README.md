@@ -22,6 +22,7 @@ Meant to be used beside a child, with the real toys on the floor. Canadian guida
 - `media/`: pictures and recordings. Sources and licences are in `CREDITS.md`
 - `tests/mechanism.js`: checks gear ratios, meshing, valve timing, layout, the small machines and stopping behaviour. Run `node tests/mechanism.js`
 - `js/install.js`, `sw.js`, `manifest.webmanifest`, `icons/`: installing it and using it offline
+- `js/fresh.js`: starts a new version by itself, if nobody has touched the screen
 - `tools/stamp.js`: writes the file list and version into `sw.js`. Run `node tools/stamp.js` before each push, or installed copies will not update
 - `tests/screens.js`: checks that every button is in reach on each screen. Start a local server (`python3 -m http.server 8812`), then run `node tests/screens.js 390 800`
 - `tests/offline.js`: checks that it installs, opens with no connection and leaves other apps' storage alone. Run `node tests/offline.js`

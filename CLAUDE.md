@@ -20,6 +20,7 @@ This app shares its address with other apps, so browser storage and install reco
 - localStorage keys start with `whatgoes:`, caches with `whatgoes-`.
 - The service worker deletes only caches with its own prefix, and never calls the global `caches.match()`.
 - Never serve `manifest.webmanifest` from a cache.
+- `js/fresh.js` stays the first script on the page. It may restart the app for a new version only while nobody has touched the screen, and never while it is handed over.
 - Never suggest clearing site data for the whole address: it resets every other app's saved progress.
 
 ## GitHub Actions
