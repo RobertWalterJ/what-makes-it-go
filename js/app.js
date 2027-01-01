@@ -46,14 +46,14 @@ const toys = {}, big = {}, holder = new T.Group(), bigHolder = new T.Group(); pa
 function build(k) { if (toys[k]) { holder.remove(toys[k].root); toys[k].root.traverse(o => o.geometry && o.geometry.dispose()); }
   const c = st.colour[k]; toys[k] = k === 'car' ? Machines.car({ shape: st.shape, color: c }) : k === 'steam' ? Machines.steam({ color: c }) : Machines.diesel({ color: c }); toys[k].root.visible = false; holder.add(toys[k].root); }
 ['car', 'steam', 'diesel'].forEach(build);
-big.car = Big.cylinder(); big.boxer = Big.boxer(); big.axle = Big.axle(); big.steam = Big.steamer(); big.diesel = Big.electric(); Object.values(big).forEach(b => { b.g.visible = false; bigHolder.add(b.g); });
+big.car = Big.cylinder(); big.boxer = Big.boxer(); big.vee = Big.vee(); big.axle = Big.axle(); big.steam = Big.steamer(); big.diesel = Big.electric(); Object.values(big).forEach(b => { b.g.visible = false; bigHolder.add(b.g); });
 
 const sim = { th: 0, ph: 0, wE: 0, wW: 0, x: 0, open: 0, detail: 0, out: 0, big: 0, power: 0, current: 0, flow: 0, t: 0, dt: 0, held: false, coast: 0, flip: 0, given: false, playT: 0, quiet: 0, popN: 0, travel: true, bend: 0, az: 0, el: 0, lift: 0, build: null, act: null, actT: 0, bump: null, steer: 0, foot: 0, clutch: 0, gear: 0, work: 0, slip: 0, geared: 0, loose: false };
 // ways to look at it: [round, up], in radians. A drag sets its own
 const VIEWS = { Side: [0, 0.1], Top: [0, 1.36], Front: [1.22, 0.3], Back: [-1.22, 0.3] };
 let out = false, flipped = false, view = null, bare = false, buildTo = 0, W = 1, H = 1, dirty = 3;
 let find = null; const small = () => st.toy === 'parts', part = () => { const q = Simple.get(st.part); if (!q.g.parent) { q.s.stay = () => { dirty = Math.max(dirty, 30); }; partHolder.add(q.g); q.low = new T.Box3().setFromObject(q.g).min.y; } return q; };
-const cur = () => toys[st.toy], rear6 = () => st.toy === 'car' && !!(Machines.CARS[st.shape] || Machines.CARS.car).rear6, bigKey = () => st.toy !== 'car' ? st.toy : st.cut ? 'axle' : rear6() ? 'boxer' : 'car', bigNow = () => big[bigKey()], words = () => small() ? WORDS.parts : st.stage === 3 ? WORDS[bigKey()] : rear6() && WORDS.rear.s[st.stage] ? WORDS.rear : WORDS[st.toy];
+const cur = () => toys[st.toy], rear6 = () => st.toy === 'car' && !!(Machines.CARS[st.shape] || Machines.CARS.car).rear6, inV = () => st.toy === 'car' && st.shape === 'police', bigKey = () => st.toy !== 'car' ? st.toy : st.cut ? 'axle' : rear6() ? 'boxer' : inV() ? 'vee' : 'car', bigNow = () => big[bigKey()], words = () => small() ? WORDS.parts : st.stage === 3 ? WORDS[bigKey()] : rear6() && WORDS.rear.s[st.stage] ? WORDS.rear : inV() && WORDS.police.s[st.stage] ? WORDS.police : WORDS[st.toy];
 
 /* ---------- pictures for the toy buttons, taken from the models themselves ---------- */
 const shots = {};
@@ -104,7 +104,7 @@ function stepSmall(dt) {
   const q = part(), s = q.s; if (!hand) s.shown = s.pick; sim.dt = dt; sim.coast = Math.max(0, sim.coast - dt); const go = playing(dt) || sim.held || sim.coast > 0; sim.power = near(sim.power, go ? 1 : 0, go ? 7 : 5, dt); if (sim.power < 0.004) sim.power = 0;
   s.dt = Math.max(1e-4, dt * (st.slow ? 0.45 : 1)); const g = hand && q.grabs(s)[hand.i], by = g && hand.moved; if (by && (g.turn || g.free)) sim.power = 0; s.held = !!(by && g.turn); s.go = sim.power;
   if (by) { (g.turn || g.pull)(hand.acc, s); hand.acc = 0; } if (!s.held) { s.v = clamp(s.v * Math.exp(-s.dt * (q.drag || 1.7)), -16, 16); if (Math.abs(s.v) < 0.03) s.v = 0; } if (by || s.v) dirty = Math.max(dirty, 60);
-  const pop = s.pop; if (by && s.pick !== s.shown) { s.shown = s.pick; chips(); makeTags(); panel(); } q.step(s); if (s.pop && !pop) Sound.knock(); Sound.roll(Math.min(1, Math.abs(s.roll || 0))); if (Math.abs(s.roll || 0) > 0.008) dirty = Math.max(dirty, 60);
+  if (by && s.pick !== s.shown) { s.shown = s.pick; chips(); makeTags(); panel(); } q.step(s); Hear.small(st.part, s, dt); if (Math.abs(s.roll || 0) > 0.008) dirty = Math.max(dirty, 60);
   if (sim.given && !sim.resting && st.mins) { sim.playT += dt; if (sim.playT > st.mins * 60 && !sim.held) rest(true); }
 }
 /* What the driver does. Each of these is one short show, started by a button: it runs once and stops by itself.
@@ -122,7 +122,7 @@ function act(k) { sim.act = k; sim.actT = 0; dirty = 200; if (k === 'bump') sim.
 const calm = () => Object.assign(sim, { act: null, bump: null, steer: 0, foot: 0, clutch: 0, gear: 0, work: 0, slip: 0, geared: 0, loose: false });
 // the engine and the wheels of the car. They turn as one until the clutch opens; then each goes its own way until it closes again
 function drive(dt, t, go, wantE, cut) {
-  const A = sim.act && ACTS[sim.act]; if (A) { sim.actT += dt * (st.slow ? 0.45 : 1); const was = sim.gear; [sim.steer, sim.foot, sim.clutch, sim.gear, sim.work] = A.f(sim.actT); if ((was < 0.5) !== (sim.gear < 0.5)) Sound.knock(); if (sim.actT > A.secs || (sim.act === 'bump' && sim.bump == null)) { const k = sim.act; sim.act = null; if (k !== 'bump') [sim.steer, sim.foot, sim.clutch, sim.gear, sim.work] = [0, 0, 0, 0, 0]; } }
+  const A = sim.act && ACTS[sim.act]; if (A) { sim.actT += dt * (st.slow ? 0.45 : 1); const was = sim.gear; [sim.steer, sim.foot, sim.clutch, sim.gear, sim.work] = A.f(sim.actT); if ((was < 0.5) !== (sim.gear < 0.5)) Sound.hit('latch', 0.7); if (sim.actT > A.secs || (sim.act === 'bump' && sim.bump == null)) { const k = sim.act; sim.act = null; if (k !== 'bump') [sim.steer, sim.foot, sim.clutch, sim.gear, sim.work] = [0, 0, 0, 0, 0]; } }
   sim.pace = st.slow ? 0.45 : 1; if (sim.act === 'bump') wantE = Math.max(wantE, 1.95 * sim.pace * t.ratios[0]);   // quick enough for the springs to take the bump
   const r = mix(t.ratios[0], t.ratios[1], sim.gear), open = sim.clutch > 0.45; if (open) sim.loose = true;
   sim.wE = near(sim.wE, go ? wantE * (open ? 0.6 : 1) : 0, go ? 5 : 2, dt); let wG;
@@ -161,14 +161,14 @@ function playing(dt) {
 }
 // 1 plays, 2 holds everything where it is, 0 lets it roll to a stop
 function setPlay(v) {
-  const was = play; if (v === was) return; play = v; dirty = 200; document.body.classList.toggle('playing', v > 0); if (v === 1) { Sound.wake(); if (mine) mine = false; if (!was) { lid = bare && !out; begin(); } } else Sound.roll(0);
+  const was = play; if (v === was) return; play = v; dirty = 200; document.body.classList.toggle('playing', v > 0); if (v === 1) { Sound.wake(); if (mine) mine = false; if (!was) { lid = bare && !out; begin(); } } else Sound.quiet();
   if (!v) { steady(); if (!small() && !find && !out && sim.build == null && tale.length) { bare = lid; sim.solid = 0; sim.noBrakes = false; } tale = []; at = -1; resume = false; if (small()) part().s.tapped = true; } if (v !== 2 || !was) sim.scrub = false;
   $('play').dataset.on = v; $('play').setAttribute('aria-label', v === 1 ? 'Pause' : 'Play'); $('play').lastChild.textContent = v === 1 ? 'Pause' : 'Play'; makeTags(); chips(); panel(); keepAwake(); fit();
 }
 // with nobody touching it, the phone would switch its screen off part way through
 function keepAwake() { const w = navigator.wakeLock; if (play !== 1) { if (awake) { awake.then(l => l && l.release()).catch(() => {}); awake = null; } } else if (w && !awake) awake = w.request('screen').catch(() => null); }
 $('play').addEventListener('click', () => { Sound.wake(); setPlay(play === 1 ? (st.stage || small() ? 2 : 0) : 1); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.roll(0); if (play === 1) setPlay(st.stage || small() ? 2 : 0); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Sound.quiet(); if (play === 1) setPlay(st.stage || small() ? 2 : 0); } });
 // a window on top holds the show, and closing it carries on
 const show = id => { if (play === 1) { setPlay(st.stage || small() ? 2 : 0); resume = play === 2; } $(id).showModal(); }; document.querySelectorAll('dialog').forEach(d => d.addEventListener('close', () => { if (resume && !document.querySelector('dialog[open]')) { resume = false; if (play === 2) setPlay(1); } }));
 // a button for something the driver does: while playing, jump to that part of the story
@@ -197,8 +197,7 @@ function step(dt) {
   sim.th += sim.wE * dt; sim.ph += sim.wW * dt; sim.current = st.toy === 'diesel' ? clamp(sim.wE / wantE) * (cut ? 0 : 1) : 0; sim.flow += sim.wE * dt * 0.28;
   const ds = sim.wW * dt * t.r; if (sim.bump != null && (sim.bump -= ds) < t.ext[0] - 26) sim.bump = null; t.root.scale.setScalar(near(t.root.scale.x, plan.ps, 9, snapView ? 9 : dt));
   if (s === 0 && !flipped) { sim.x += ds; const e = sim.edge; if (sim.x > e) sim.x = -e; } else { sim.x = near(sim.x, 0, 6, dt); sim.scroll = (sim.scroll || 0) + ds; }
-  const popN = Math.floor(sim.th / Math.PI + 0.02); if (popN !== sim.popN) { sim.popN = popN; if (sim.power > 0.15 && s > 0 && st.toy !== 'steam' && !(s === 3 && st.toy === 'car' && (st.cut || popN % 4))) Sound.putt(s === 3 ? 1.4 : 0.7, st.toy === 'diesel' ? 66 : 96); }
-  Sound.roll(sim.wW * t.r / 75);
+  Hear.toy(st, sim, t, bigKey(), dt);
   if (sim.given && !sim.resting && st.mins) { sim.playT += dt; if (sim.playT > st.mins * 60 && !sim.held) rest(true); }
 }
 function draw(dt) {
@@ -207,7 +206,7 @@ function draw(dt) {
   Object.assign(cam, { left: -W / 2 / cs.s, right: W / 2 / cs.s, top: H / 2 / cs.s, bottom: -H / 2 / cs.s }); aimCam(cs.x, cs.y, cs.az, cs.el, cs.z); sim.az = cs.az; sim.el = cs.el;
   partHolder.visible = sm; if (sm) { const q = part(); partHolder.children.forEach(c => { c.visible = c === q.g; }); road.visible = track.visible = wall.visible = shelf.visible = false; for (const b in big) big[b].g.visible = false; floor.visible = cs.el > 0.02; floor.position.y = q.low; showCues(dt); R.render(scene, cam); labels(); return; } cues.visible = false;
   sim.half = W / 2 / cs.s / Math.max(0.2, Math.abs(Math.cos(cs.az))); sim.edge = sim.half + t.len / 2 + 12; if (sim.edge > 900) sim.edge = 900;
-  sim.travel = s === 0; sim.beat = () => Sound.chuff(s === 3 ? 0.9 : 0.6); sim.big = near(sim.big, s === 3 ? 1 : 0, 7, dt || 0.001); if (sim.big < 0.01 && s < 3) sim.big = 0;
+  sim.travel = s === 0; sim.beat = () => Hear.chuff(s); sim.big = near(sim.big, s === 3 ? 1 : 0, 7, dt || 0.001); if (sim.big < 0.01 && s < 3) sim.big = 0;
   t.root.position.set(plan.px + sim.x, s === 3 ? 9 : 0, 0); t.root.rotation.y = near(t.root.rotation.y, s === 3 && bigKey() === 'axle' ? -0.42 * sim.bend : 0, 5, dt || 0.03); t.update(sim);
   const under = cs.el < 0.02, b = bigNow(); road.visible = st.toy === 'car' && s < 3 && !under; track.visible = st.toy !== 'car' && s < 3 && !under; floor.visible = s < 3 && !under; floor.position.y = track.visible ? -13 : 0; wall.visible = shelf.visible = s === 3; shelf.position.set(plan.px, 8.6, 0); shelf.scale.set(t.len * plan.ps / 200 * 1.12, 1, 0.62);
   const roll = -((sim.scroll || 0) % SEG); road.userData.position.x = track.userData.position.x = roll;
@@ -303,7 +302,7 @@ function panel() {
   const T2 = [], acts = [], wide = $('panel').clientWidth, slim = wide < 460;
   if (find) { const q = WORDS.small[find]; $('tools').replaceChildren(tg(`Back to the ${q.name.toLowerCase()}`, null, () => pickPart(find), 'main'), tg('Look round the whole car', null, () => settle())); return; }
   if (st.stage === 2 && sim.build == null) { const what = slim ? w.take.replace('drive ', '') : w.take; T2.push(tg(wide < 320 ? `${what[0].toUpperCase() + what.slice(1)} ${out ? 'in' : 'out'}` : out ? `Put the ${what} back` : `Take the ${what} out`, null, () => { out = !out; bare = out; if (play) begin(); chips(); Sound.wake(); Sound.knock(); dirty = 120; panel(); }, 'main')); }
-  if (st.stage === 3 && st.toy === 'car') T2.push(tg(st.cut ? (rear6() ? 'Show the cylinders' : 'Show one cylinder') : 'Show the back axle', null, () => { st.cut = st.cut ? 0 : 1; sim.bend = 0; sim.big = 0.3; Sound.wake(); Sound.knock(); settle(); }, 'main'));
+  if (st.stage === 3 && st.toy === 'car') T2.push(tg(st.cut ? (rear6() || inV() ? 'Show the cylinders' : 'Show one cylinder') : 'Show the back axle', null, () => { st.cut = st.cut ? 0 : 1; sim.bend = 0; sim.big = 0.3; Sound.wake(); Sound.knock(); settle(); }, 'main'));
   if (st.stage === 3 && bigKey() === 'axle') T2.push(tg(sim.bend ? 'Go straight' : 'Go round a bend', null, () => { sim.bend = sim.bend ? 0 : 1; if (play) { setPlay(1); enter(sim.bend); } Sound.wake(); dirty = 160; panel(); }, 'main'));
   if (st.toy === 'car' && st.stage < 3 && sim.build == null) { const t = cur(), brief = { bump: 'Bump', gear: 'Gears' }; if (st.stage) for (const k of ['steer', 'bump', 'brake', 'gear']) acts.push(tg(slim && brief[k] || ACTS[k].name, null, () => ask(k))); if (t.work) acts.push(tg(t.work, null, () => ask('work'))); }
   if (st.stage === 0) T2.push(tg('Turn it over', flipped, () => { flipped = !flipped; dirty = 120; panel(); }));
@@ -352,7 +351,7 @@ function match() {
 // photographs, numbers, recordings and links for the real machine. Everything shown here is stored with the page; links open other sites
 let clip = null; const hush = () => { if (clip) { clip.pause(); clip = null; } };
 function real() {
-  hush(); const r = REAL[st.toy === 'car' ? (rear6() ? 'rear' : 'car') : st.toy], a = (t, u) => el('a', t, { href: u, target: '_blank', rel: 'noopener' }), box = $('realBody'); $('realName').textContent = r.name;
+  hush(); const r = REAL[st.toy === 'car' ? (rear6() ? 'rear' : inV() ? 'police' : 'car') : st.toy], a = (t, u) => el('a', t, { href: u, target: '_blank', rel: 'noopener' }), box = $('realBody'); $('realName').textContent = r.name;
   box.replaceChildren(el('p', r.intro), ...r.photos.map(p => { const f = el('figure'), c = el('figcaption', p.say + ' '), k = el('small', (p.src ? 'Photo: ' : 'See the photo by ') + p.by + ', '); k.append(a(p.licence, p.url)); c.append(k); const im = p.src && el('img', '', { src: 'media/' + p.src, alt: p.alt }); f.append(...(p.src ? [im] : []), c); return f; }));
   if (r.sounds.length) box.append(el('h3', 'Hear it')); for (const q of r.sounds) { const d = el('div', '', { class: 'hear' }), b = el('button', 'Play', { class: 'btn', on: () => { const was = clip && b.textContent === 'Stop'; hush(); box.querySelectorAll('.hear .btn').forEach(x => { x.textContent = 'Play'; }); if (was) return; clip = new Audio('media/' + q.src); clip.volume = 0.6; clip.onended = () => { b.textContent = 'Play'; }; clip.play().catch(() => { b.textContent = 'Play'; }); b.textContent = 'Stop'; } }), t = el('span', q.say + ' '), k = el('small', (q.src ? 'Recording: ' : 'Listen on Wikimedia Commons, ') + q.by + ', '); k.append(a(q.licence, q.url)); t.append(k); d.append(...(q.src ? [b] : []), t); box.append(d); }
   box.append(el('h3', 'In numbers'), (() => { const d = el('dl'); for (const [k, v] of r.facts) d.append(el('dt', k), el('dd', v)); return d; })(), el('h3', 'Watch and read'), (() => { const u = el('ul'); for (const [t, h, n] of r.links) { const li = el('li'); li.append(a(t, h), document.createTextNode(' ' + n)); u.append(li); } return u; })(), el('p', r.model));
@@ -370,7 +369,7 @@ let noteT; const note = text => { $('note').textContent = text; $('note').classL
 
 /* ---------- handing over, and resting ---------- */
 function give(v) { sim.given = v; sim.playT = 0; document.body.classList.toggle('given', v); if (v && document.documentElement.requestFullscreen) { try { document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {} } else if (!v && document.fullscreenElement) document.exitFullscreen().catch(() => {}); greet(); resize(); dirty = 120; }
-function rest(v) { setPlay(0); sim.resting = v; document.body.classList.toggle('resting', v); Sound.roll(0); if (!v) { sim.playT = 0; give(false); } }
+function rest(v) { setPlay(0); sim.resting = v; document.body.classList.toggle('resting', v); Sound.quiet(); if (!v) { sim.playT = 0; give(false); } }
 $('give').addEventListener('click', () => { Sound.wake(); give(true); note('To get your buttons back, hold the lock for one second.'); }); $('wake').addEventListener('click', () => rest(false));
 { const b = $('back'); let t0 = 0, id = 0; const run = () => { const p = (performance.now() - t0) / 1000; b.style.setProperty('--p', Math.min(100, p * 100) + '%'); if (p >= 1) { stop(); $('note').classList.remove('on'); give(false); } else id = requestAnimationFrame(run); }, stop = () => { cancelAnimationFrame(id); id = 0; b.style.setProperty('--p', '0%'); };
   b.addEventListener('pointerdown', e => { e.stopPropagation(); t0 = performance.now(); run(); note('Keep holding.'); }); for (const n of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(n, stop); b.addEventListener('keydown', e => { if (e.key === 'Enter') give(false); }); }

@@ -14,8 +14,19 @@ const REAL = {
     links: [['How Porsche’s air-cooled flat six thrived', 'https://hagerty.com/media/?p=6803', 'Article, Hagerty.'], ['Hans Mezger, who designed the engine', 'https://newsroom.porsche.com/en/2020/history/porsche-911-hans-mezger-creative-spirit-18921.html', 'Article, Porsche.'], ['Around the Corner', 'https://archive.org/details/Aroundth1937', 'Film, 1937, 9 minutes. How one shaft drives two wheels round a bend.'], ['Spinning Levers', 'https://archive.org/details/0762_Spinning_Levers_04_45_20_00', 'Film, 1936, 10 minutes. How a gearbox works.']],
     model: 'True to the real one: the layout, the shape of the cylinders and rods, the order they fire in, the tooth counts in the gearbox. Made simpler: the engine is shown sawn level so you can look down into it, and parts such as the oil system are left out.'
   },
+  police: {
+    name: 'A real police car', intro: 'The police car has a V6: six cylinders in two rows of three that lean apart over one crank. Most new police cars in North America have one. The gearbox, shaft and back axle are the same as in the trucks.',
+    photos: [
+      { src: 'gearbox.jpg', alt: 'An engine and gearbox cut open in a museum', say: 'An engine and its gearbox, cut open at the James Hall Museum of Transport in Johannesburg.', by: 'NJR ZA', licence: 'CC BY-SA 3.0', url: CMN + 'Engine_and_Gearbox_cutaway-001.jpg' },
+      { src: 'axle.jpg', alt: 'A rear axle opened up to show a large bevel gear and a small one', say: 'Inside a real back axle: the small gear turns the big one.', by: 'Norbert Schnitzler', licence: 'CC BY-SA 2.0', url: CMN + '2010_09_27_Hannover_161606_(8600786806).jpg' }
+    ],
+    sounds: [],
+    facts: [['Cylinders', 'Six, in a V, 60 degrees apart'], ['Each cylinder', '92.5 mm across, 86.7 mm of travel'], ['They pop in this order', '1, 4, 2, 5, 3, 6'], ['Between pops', 'A third of a turn'], ['Older police cars', 'Often a V8']],
+    links: [['Most police cars do not have a V8 any more', 'https://www.jalopnik.com/2285367/most-common-police-car-engine-v6-not-v8/', 'Article, Jalopnik.'], ['Ford police vehicles', 'https://ford.com/police-vehicles/features/performance', 'The engines on offer, Ford.'], ['The 3.5 litre V6', 'https://en.wikipedia.org/wiki/Ford_Cyclone_engine', 'Article, Wikipedia. The engine the sizes come from.'], ['Around the Corner', 'https://archive.org/details/Aroundth1937', 'Film, 1937, 9 minutes. How one shaft drives two wheels round a bend.'], ['Spinning Levers', 'https://archive.org/details/0762_Spinning_Levers_04_45_20_00', 'Film, 1936, 10 minutes. How a gearbox works.']],
+    model: 'True to the real one: the angle of the V, the bore and travel, the order the cylinders fire in, a crank pin for every rod. Made simpler: one row is sawn open and the other keeps its covers, and it drives the back wheels, where many police cars drive all four.'
+  },
   car: {
-    name: 'A real car, engine in front', intro: 'The fire truck, tow truck, police car and digger all share one set of insides, taken from a Mazda MX-5: a small car with its engine in front and driven wheels at the back.',
+    name: 'A real car, engine in front', intro: 'The fire truck, tow truck and digger all share one set of insides, taken from a Mazda MX-5: a small car with its engine in front and driven wheels at the back.',
     photos: [
       { src: 'four.jpg', alt: 'A Nissan four-cylinder engine cut open to show its pistons', say: 'A real four-cylinder engine, a Nissan L18, cut open for a display.', by: 'NJM2010', licence: 'CC0', url: CMN + 'Nissan_L18_cutaway_motor.jpg' },
       { src: 'gearbox.jpg', alt: 'An engine and gearbox cut open in a museum', say: 'An engine and its gearbox, cut open at the James Hall Museum of Transport in Johannesburg.', by: 'NJR ZA', licence: 'CC BY-SA 3.0', url: CMN + 'Engine_and_Gearbox_cutaway-001.jpg' },

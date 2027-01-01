@@ -13,7 +13,8 @@ const Big = (() => {
   const valveLift = (p, [a, b]) => { const u = (2 * p - a - b) / (b - a); return Math.abs(u) < 1 ? LIFT * (1 - u * u) ** 2 : 0; };
   // the cam is worked out from the lift it has to give, so it really does touch the top of the valve all the way round
   function camShape(Rb, [a, b]) { const d = (b - a) / 2, pts = []; for (let i = 0; i < 180; i++) { const f = i / 180 * TAU - PI, u = 2 * f / d, on = Math.abs(u) < 1, L = on ? LIFT * (1 - u * u) ** 2 : 0, dL = on ? -4 * LIFT * u * (1 - u * u) * 2 / d : 0; pts.push(new T.Vector2(-((Rb + L) * Math.sin(f) + dL * Math.cos(f)), (Rb + L) * Math.cos(f) - dL * Math.sin(f))); } return new T.Shape(pts); }
-  function cylinder() {
+  // D = -1 draws it for a mirrored frame, so two of them can share one crank turning one way. bare leaves out the crankcase
+  function cylinder({ D = 1, bare = false } = {}) {
     const m = M(), g = new T.Group(), r = 22, l = 74, B = 20.2, crownUp = 16, hd = r + l + crownUp + 1.2, bot = 34, q = 0.38, rise = B * Math.tan(q), W = 9.5, sz = 3;
     // block with water round the cylinder, thin iron liner
     for (const s of [-1, 1]) { const x = v => s * v, w = poly([[x(B), bot, 0.5], [x(B), hd - 0.4, 0.3], [x(B + W), hd - 0.4, 0.3], [x(B + W), bot, 2]]); w.holes.push(poly([[x(B + 2.6), bot + 22, 2], [x(B + 2.6), hd - 5, 2], [x(B + W - 2.4), hd - 5, 2], [x(B + W - 2.4), bot + 22, 2]], T.Path)); g.add(slab(w, -14, sz, [m.alu, m.red], 0.5), slab(rect(x(B + (s > 0 ? 2.4 : W - 2.2)), bot + 21.6, x(B + (s > 0 ? W - 2.2 : 2.4)), hd - 4.6, 2), -13, sz - 1.4, m.water, 0.2)); }
@@ -21,7 +22,7 @@ const Big = (() => {
     const top = hd + 27, side = B + W, hs = poly([[-side, hd, 0.3], [-side, top, 3], [side, top, 3], [side, hd, 0.3], [B, hd, 0.3], [0, hd + rise, 2.5], [-B, hd, 0.3]]), seat = s => [s * B * 0.5, hd + rise * 0.5], loc = (s, u, v) => { const c = seat(s); return [c[0] + s * (u * Math.cos(q) + v * Math.sin(q)), c[1] - u * Math.sin(q) + v * Math.cos(q)]; };
     for (const s of [-1, 1]) hs.holes.push(poly([[...loc(s, -6.6, 0.7), 0.3], [...loc(s, -5.4, 10), 6], [s * (side - 1.4), hd + 23, 1], [s * (side - 1.4), hd + 11.6, 1], [...loc(s, 6.2, 5), 3], [...loc(s, 6.6, 0.7), 0.3]], T.Path));
     g.add(slab(hs, -14, sz, [m.alu, m.red], 0.4), slab(rect(-side, bot, side, top, 3), -17, -13, m.plate, 0.6));
-    g.add(slab(poly([[-side, bot + 1, 1], [side, bot + 1, 1], [side + 5, -22, 14], [side - 6, -37, 12], [-side + 6, -37, 12], [-side - 5, -22, 14]]), -18, -14, m.redD, 0.6), slab(poly([[-side + 3, -29, 4], [side - 3, -29, 4], [side - 9, -35, 7], [-side + 9, -35, 7]]), -14.4, -13, paint('#6b5a34'), 0.3));    // crankcase, with oil lying in the bottom
+    if (!bare) g.add(slab(poly([[-side, bot + 1, 1], [side, bot + 1, 1], [side + 5, -22, 14], [side - 6, -37, 12], [-side + 6, -37, 12], [-side - 5, -22, 14]]), -18, -14, m.redD, 0.6), slab(poly([[-side + 3, -29, 4], [side - 3, -29, 4], [side - 9, -35, 7], [-side + 9, -35, 7]]), -14.4, -13, paint('#6b5a34'), 0.3));    // crankcase, with oil lying in the bottom
     const vol = new T.Mesh(new T.PlaneGeometry(1, 1), gas('#fff')); vol.position.z = -3; g.add(vol); const roofGas = new T.Mesh(new T.ShapeGeometry(poly([[-B, hd, 0.1], [0, hd + rise, 2.5], [B, hd, 0.1]])), vol.material); roofGas.position.z = -3; g.add(roofGas);
     const piston = group(slab(poly([[-B + 0.4, -9, 1.5], [-B + 0.4, 16, 1.2], [B - 0.4, 16, 1.2], [B - 0.4, -9, 1.5], [B - 6, -9, 1], [B - 8, 3, 3], [-B + 8, 3, 3], [-B + 6, -9, 1]]), -12, 5, m.cream, 0.6)); for (const y of [12.6, 9.2, 5.8]) piston.add(at(slab(rect(-B + 0.1, -0.75, B - 0.1, 0.75, 0.2), -12, 5.2, m.dark, 0.1), 0, y, 0)); piston.add(slab(ring(6.4), -9, 5.6, m.cream, 0.5), at(rod(3.5, 17, m.steel, 'z', 0.5, 24), 0, 0, 0)); g.add(piston);
     const crank = new T.Group(); crank.add(slab(poly([[-8.5, r + 7.5, 8], [8.5, r + 7.5, 8], [11, 0, 4], [20, -8, 5], [15.5, -25, 11], [-15.5, -25, 11], [-20, -8, 5], [-11, 0, 4]]), -4, 4, m.yel, 1), rod(6.6, 24, m.steel, 'z', 0.8, 28), at(rod(5.6, 22, m.steel, 'z', 0.8, 28), 0, r, 4)); crank.position.z = -5; g.add(crank);
@@ -37,17 +38,27 @@ const Big = (() => {
     return { g, w: 112, h: 208, cx: 0, cy: 65, anchors: { a: [-50, hd + 32], b: [47, 66], c: [46, 2], d: [50, hd + 32] }, geo: { r, l, B, hd, rise, crownUp, Rb, stem },
       update(s) {
         const th = s.th, p = ((th % (2 * TAU)) + 2 * TAU) % (2 * TAU), k = Math.floor(p / PI), y = K.slider(th, r, l), f = (p % PI) / PI;
-        piston.position.y = y; crank.rotation.z = -th; K.aim(con, r * Math.sin(th), r * Math.cos(th), 0, y);
+        piston.position.y = y; crank.rotation.z = -D * th; K.aim(con, D * r * Math.sin(th), r * Math.cos(th), 0, y);
         const t0 = y + crownUp, h = Math.max(0.3, hd - t0); vol.scale.set(2 * B, h, 1); vol.position.y = t0 + h / 2; this.gap = hd - t0;
         const c = vol.material.color; if (k === 0) c.copy(cols[0]).lerp(cols[1], f * 0.8); else if (k === 1) c.copy(cols[1]); else if (k === 2) c.copy(cols[2]); else c.copy(cols[2]).lerp(cols[3], f);
         const li = valveLift(p, IN), le = valveLift(p, EX); [[vi, li], [ve, le]].forEach(([v, L]) => { v.mv.position.y = -L; v.sp.scale.y = (v.len - L) / v.len; });
-        camI.rotation.z = q + PI - (p - (IN[0] + IN[1]) / 2) / 2; camE.rotation.z = -q + PI - (p - (EX[0] + EX[1]) / 2) / 2;
+        camI.rotation.z = q + PI - D * (p - (IN[0] + IN[1]) / 2) / 2; camE.rotation.z = -q + PI - D * (p - (EX[0] + EX[1]) / 2) / 2;
         star.visible = p < 0.5 || p > 2 * TAU - 0.35; star.material.opacity = p < 0.5 ? 1 - p / 0.5 : 1; star.scale.setScalar(p < 0.5 ? 1 + p : 0.6);
         bi.set(f * 0.8, k === 2 ? Math.sin(PI * clamp(f, 0.04, 0.96)) ** 0.5 : 0); be.set(f * 0.8, k === 1 ? Math.sin(PI * clamp(f, 0.04, 0.96)) ** 0.5 : 0);
         this.step = k; this.lift = [li, le]; this.cam = [camI.rotation.z - q, camE.rotation.z + q];
       } };
   }
 
+  /* ---------- two cylinders leaning apart in a V over one crank: a pair out of a V6 ----------
+     The same cylinder twice, 30 degrees each way. Air comes in between them and leaves on the outside. Their crank pins are 60 degrees apart, so the second pops exactly a third of a turn after the first,
+     and with three pairs like this the six pops come evenly. The right one stands a little further back: on a real crank the two rods sit side by side */
+  function vee() {
+    const m = M(), g = new T.Group(), lean = PI / 6, Lb = cylinder({ D: -1, bare: true }), Rt = cylinder({ bare: true }), LG = new T.Group(), back = -21, late = TAU / 3; Lb.g.scale.x = -1; LG.add(Lb.g); LG.rotation.z = lean; Rt.g.rotation.z = -lean; Rt.g.position.z = back; g.add(LG, Rt.g);
+    const cc = new T.Group(); cc.add(slab(poly([[-50, 22, 4], [-30, 44, 8], [30, 44, 8], [50, 22, 4], [44, -24, 16], [26, -40, 12], [-26, -40, 12], [-44, -24, 16]]), back - 19, back - 15, m.redD, 0.6), slab(poly([[-38, -31, 4], [38, -31, 4], [30, -38, 7], [-30, -38, 7]]), back - 15, -13, paint('#6b5a34'), 0.3), at(rod(5.6, 24, m.steel, 'z', 0.8, 28), 0, 0, back + 4)); g.add(K.bake(cc));
+    return { g, w: 252, h: 222, cx: 0, cy: 62, anchors: { a: [0, 132], b: [-43, 74], c: [0, -4], d: [-112, 70] }, geo: { ...Lb.geo, lean, late }, sides: [Lb, Rt],
+      pins: th => [lean * -1 + th, lean + th - late],
+      update(s) { Lb.update({ ...s, th: s.th }); Rt.update({ ...s, th: s.th - late }); this.gap = Lb.gap; this.step = Lb.step; this.lift = Lb.lift; } };
+  }
   /* ---------- two cylinders lying flat and facing each other on one crank: a pair out of a flat six ----------
      Proportions of the air-cooled Porsche 911 Carrera 3.2: stroke 0.783 of the bore, rod 3.41 times the crank radius, one camshaft a side working both valves through rockers.
      The two pistons always move out together and in together. They take turns to pop, one full turn apart. */
@@ -196,5 +207,5 @@ const Big = (() => {
         beads.forEach((b, i) => { const w = Math.sin(s.th - i * TAU / 3); b.set((s.flow || 0) * 0.8 + i * 0.05, lit * (0.45 + 0.55 * Math.abs(w))); }); this.step = 0;
       } };
   }
-  return { cylinder, boxer, axle, steamer, electric, camShape, valveLift, IN, EX };
+  return { cylinder, vee, boxer, axle, steamer, electric, camShape, valveLift, IN, EX };
 })();

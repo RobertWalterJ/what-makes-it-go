@@ -16,6 +16,22 @@ const WORDS = {
     ], beats: ['Pop!', 'Out', 'In', 'Squeeze'], order: [2, 3, 0, 1],
     labels: { a: 'way in', b: 'piston', c: 'crank', d: 'way out' }
   },
+  // the police car: six cylinders in a V, in front
+  police: {
+    name: 'Car', names: { push: 'engine', pass: 'shaft', roll: 'wheels' }, take: 'shaft',
+    s: [
+      null,
+      { first: 'Pull the top off the real toy together. Wood inside! Then lift the hood of your own car, engine off and cold, and look in.', say: ['Open. Look inside!', 'That is the engine.', 'The engine makes it go.'], know: 'This engine has six cylinders in two rows that lean apart. From the front they make a letter V, so it is called a V6. Most new police cars in North America have one; the older ones often had a V8, with two more. At this age the peek is the fun, so do not push the explanation.' },
+      { first: 'Stand three blocks in a row. Push the first and watch the last one move.', say: ['The engine turns the shaft.', 'The shaft turns the wheels.', 'If we take the shaft out, will it go?'], know: 'Ask before you touch: a guess first makes the answer matter. The engine is in front, with a long shaft to the back wheels. Two short rows side by side take up less length than six in a line, which is why so many cars use a V.' },
+      null
+    ]
+  },
+  vee: {
+    name: 'V6', names: {}, take: '',
+    s: [null, null, null, { first: 'Make a V with your two arms. Push one fist up, then the other, never both at once.', say: ['In.', 'Squeeze.', 'Pop!', 'Out.'], know: 'These are two of the six cylinders of a V6. They lean apart and push on the same crank. The right one pops a third of a turn after the left one, and with three pairs like this there is always one pushing. The words below follow the left one. Air comes in down the middle and leaves on the outside.' }],
+    beats: ['Pop!', 'Out', 'In', 'Squeeze'], order: [2, 3, 0, 1],
+    labels: { a: 'way in', b: 'piston', c: 'crank', d: 'way out' }
+  },
   // the green sports car and the race car: engine behind the back wheels, like a Porsche 911
   rear: {
     name: 'Car', names: { push: 'engine', pass: 'drive shafts', roll: 'wheels' }, take: 'drive shafts', them: true,
@@ -131,6 +147,7 @@ WORDS.show = (t, name, stage, out) => {
 WORDS.first = { car: 'a wheel, and follow the dot round.', steam: 'the wheels, then the puffs.', diesel: 'the wheels, then the place where it will come back.' };
 WORDS.cut = {
   car: [{ on: 20, point: 'the piston. Down, up, down, up. The word at the bottom changes with it.' }],
+  vee: [{ on: 20, point: 'the piston on the left. Then the one on the right, popping just after it.' }],
   boxer: [{ on: 20, point: 'the piston on the left. The word at the bottom changes with it.' }],
   axle: [{ on: 9, bend: 0, say: ['Straight on.', 'Both wheels turn the same.'], point: 'one wheel, then the other. They keep together.' }, { on: 10, bend: 1, say: ['Round the bend!', 'This wheel hurries. This one waits.'], point: 'the red gears in the middle. Now they roll.' }],
   steam: [{ on: 20, point: 'the piston, then the yellow valve that slides to let the steam in.' }],

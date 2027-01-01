@@ -10,6 +10,7 @@ Notes for Claude sessions working in this repo. Read `README.md` for the layout.
 - At the first stage nothing moves until it is touched, and it stops by itself. No rewards, scores, music or adverts.
 - Play never starts by itself and always stops by itself. While it is on, a touch on the picture must not interrupt it, and the panel must not change size, or the picture jumps while someone is pointing at it.
 - Plain, direct words in Canadian spelling. No em dashes.
+- Sound: `js/sound.js` is the same file in both apps, so change it in both. `js/hear.js` belongs to this app. Every sound belongs to something that can be seen moving. A phone plays almost nothing below 400 Hz, so the character of a sound has to sit above that. Run `node tests/sound.js` after changing either.
 - Credit every picture, sound and library in `CREDITS.md`. A picture or sound in `media/` must also be listed in `HAVE` in `js/real.js`.
 
 ## Installed app rules (shared address)
