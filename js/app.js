@@ -295,7 +295,7 @@ function byFinger(dt, t, cut) {
   else { sim.wW = go(sim.turned / dt); if (st.toy === 'car') sim.wE = cut ? near(sim.wE, 0, 2, dt) : sim.wW * r; else if (st.toy === 'diesel') sim.wE = near(sim.wE, 0, 2, dt); } sim.slip = st.toy === 'car' ? sim.slip : 0; return true;
 }
 // cranked well enough, the engine catches and runs by itself for a while
-function starts() { sim.spun = 0; if (hand) pts.delete(hand.id); letGo(); sim.coast = 5; sim.wE = Math.abs(sim.wE); sim.wW = Math.abs(sim.wW); Sound.hit('pop', 0.9); buzz([30, 40, 30]); note('It started!'); }
+function starts() { sim.spun = 0; if (hand) pts.delete(hand.id); letGo(); sim.coast = 5; sim.wE = Math.abs(sim.wE); sim.wW = Math.abs(sim.wW); Sound.hit('bang', 1); buzz([30, 40, 30]); note('It started!'); }
 function grabAt(e) { let best = null; reach().forEach((g, i) => { const r = Math.max(g.r + 5, 30 / cs.s), d = (g.turn ? round(g, e) : along(g, e)); if (d[1] < r && (!best || d[1] / r - (g.first || 0) < best.d)) best = { i, g, d: d[1] / r - (g.first || 0), last: d[0] }; }); return best; }
 function follow(e, p) {
   const g = hands(); if (!g) return; dirty = 90; hand.far = Math.max(hand.far, Math.hypot(e.clientX - p[0], e.clientY - p[2]));

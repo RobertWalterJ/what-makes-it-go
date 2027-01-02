@@ -33,7 +33,7 @@ const Sound = (() => {
     // inside the cardboard tunnel: the same sound again a moment later, boxed in
     const box = ac.createDelay(0.1), bf = filt('bandpass', 620, 0.7), bb = gain(0.62); box.delayTime.value = 0.0062; N.boxed = gain(0, box); N.toy.connect(N.boxed); box.connect(bf); bf.connect(bb); bb.connect(box); bf.connect(gain(1.5, N.place)); bf.connect(gain(0.7, N.wet));
     // the body of the toy. Closed, it keeps the sharp part of the engine in. Take it off, or make it glass, and the engine is right there
-    N.hood = filt('lowpass', 1500, 0.3, N.toy); hitsBuild();
+    N.hood = filt('lowpass', 2300, 0.3, N.toy); hitsBuild();
     N.roll = Roll(N.toy); N.rub = Rub(N.toy); N.hum = Hum(N.toy); N.wind = Wind(N.toy);
   }
   const pan = (v, to) => { if (!ac.createStereoPanner) return gain(1, to); const p = ac.createStereoPanner(); p.pan.value = v; p.connect(to); return p; };
@@ -42,19 +42,20 @@ const Sound = (() => {
      Wood, steel and card each ring in their own way: a few notes that die away at their own speed, and a click where they meet.
      notes: [pitch against the lowest, loudness, how long in seconds]. Three of each are drawn, so no two knocks are quite the same. */
   const HIT = {
-    block: { hz: 690, notes: [[1, 1, 0.05], [2.57, 0.62, 0.032], [4.3, 0.34, 0.02], [6.5, 0.16, 0.012]], click: [2600, 0.5, 0.004], low: [170, 0.35, 0.03], g: 0.5 },
-    tile: { hz: 1180, notes: [[1, 1, 0.042], [2.76, 0.5, 0.022], [5.4, 0.22, 0.012]], click: [3600, 0.4, 0.003], low: [330, 0.25, 0.02], g: 0.36 },
-    ball: { hz: 300, notes: [[1, 1, 0.1], [1.58, 0.7, 0.085], [2.24, 0.45, 0.06], [3.1, 0.3, 0.04]], click: [1500, 0.25, 0.006], g: 0.42 },
-    body: { hz: 410, notes: [[1, 1, 0.065], [1.47, 0.72, 0.05], [2.35, 0.6, 0.036], [3.9, 0.32, 0.022]], click: [2200, 0.5, 0.005], low: [125, 0.5, 0.045], g: 0.55 },
-    wheel: { hz: 940, notes: [[1, 1, 0.03], [2.3, 0.6, 0.02], [3.7, 0.3, 0.013]], click: [3000, 0.35, 0.003], g: 0.3 },
-    joint: { hz: 560, notes: [[1, 1, 0.035], [2.1, 0.7, 0.026], [3.6, 0.45, 0.018], [6.1, 0.2, 0.01]], click: [2500, 0.45, 0.004], low: [210, 0.5, 0.03], g: 0.34 },
+    block: { hz: 520, notes: [[1, 1, 0.032], [2.57, 0.55, 0.014], [4.3, 0.22, 0.007]], click: [1900, 0.5, 0.005], low: [165, 0.5, 0.032], g: 0.55 },
+    tile: { hz: 760, notes: [[1, 1, 0.02], [2.76, 0.42, 0.009], [5.4, 0.12, 0.004]], click: [2300, 0.5, 0.004], low: [260, 0.5, 0.022], g: 0.4 },
+    ball: { hz: 270, notes: [[1, 1, 0.085], [1.58, 0.7, 0.07], [2.24, 0.45, 0.045], [3.1, 0.25, 0.025]], click: [1200, 0.25, 0.006], g: 0.42 },
+    body: { hz: 330, notes: [[1, 1, 0.05], [1.47, 0.72, 0.038], [2.35, 0.55, 0.024], [3.9, 0.25, 0.01]], click: [1700, 0.55, 0.006], low: [115, 0.6, 0.05], g: 0.58 },
+    wheel: { hz: 430, notes: [[1, 1, 0.022], [2.3, 0.5, 0.011], [3.7, 0.18, 0.006]], click: [1500, 0.5, 0.005], low: [160, 0.45, 0.026], g: 0.34 },
+    board: { hz: 205, notes: [[1, 1, 0.024], [2.2, 0.55, 0.014], [4.1, 0.2, 0.007]], click: [780, 0.8, 0.009], low: [105, 0.5, 0.03], g: 0.4 },
+    joint: { hz: 360, notes: [[1, 1, 0.026], [2.1, 0.6, 0.016], [3.6, 0.3, 0.009]], click: [1500, 0.6, 0.006], low: [170, 0.6, 0.03], g: 0.38 },
     soft: { hz: 190, notes: [[1, 1, 0.06], [1.9, 0.35, 0.04]], click: [520, 1, 0.03], low: [95, 0.7, 0.06], g: 0.5 },
-    book: { hz: 240, notes: [[1, 0.7, 0.04], [2.2, 0.45, 0.03], [3.4, 0.3, 0.02]], click: [1100, 1.1, 0.014], low: [120, 0.5, 0.04], g: 0.5 },
-    steel: { hz: 830, notes: [[1, 0.8, 0.11], [2.32, 1, 0.085], [3.85, 0.6, 0.06], [5.7, 0.36, 0.04], [7.9, 0.2, 0.025]], click: [4200, 0.5, 0.003], low: [260, 0.3, 0.03], g: 0.26 },
-    latch: { hz: 480, notes: [[1, 1, 0.05], [2.1, 0.8, 0.045], [3.7, 0.7, 0.034], [6.2, 0.4, 0.02]], click: [3400, 0.7, 0.005], low: [190, 0.6, 0.03], g: 0.4 },
-    tooth: { hz: 1500, notes: [[1, 1, 0.014], [2.4, 0.7, 0.01], [4.1, 0.3, 0.006]], click: [4000, 0.35, 0.002], low: [420, 0.5, 0.012], g: 0.2 },
-    magnet: { hz: 1250, notes: [[1, 1, 0.05], [1.52, 0.7, 0.045], [2.9, 0.5, 0.03]], click: [3800, 0.7, 0.003], low: [300, 0.4, 0.02], g: 0.22 },
-    bang: { hz: 155, notes: [[1, 1, 0.055], [2.05, 0.85, 0.045], [3.3, 0.55, 0.036], [5.2, 0.3, 0.022]], click: [900, 0.8, 0.02], low: [78, 0.8, 0.06], g: 0.55 }
+    book: { hz: 240, notes: [[1, 0.7, 0.04], [2.2, 0.45, 0.03], [3.4, 0.25, 0.014]], click: [1000, 1.1, 0.014], low: [120, 0.5, 0.04], g: 0.5 },
+    steel: { hz: 480, notes: [[1, 1, 0.04], [2.32, 0.75, 0.017], [3.85, 0.35, 0.01], [5.7, 0.14, 0.006]], click: [2400, 0.5, 0.004], low: [210, 0.5, 0.034], g: 0.3 },
+    latch: { hz: 350, notes: [[1, 1, 0.034], [2.1, 0.8, 0.026], [3.7, 0.5, 0.014], [6.2, 0.18, 0.006]], click: [2200, 0.8, 0.006], low: [150, 0.7, 0.034], g: 0.42 },
+    tooth: { hz: 590, notes: [[1, 1, 0.013], [2.4, 0.5, 0.006]], click: [1700, 0.5, 0.003], low: [240, 0.8, 0.016], g: 0.26 },
+    magnet: { hz: 620, notes: [[1, 1, 0.022], [1.52, 0.7, 0.018], [2.9, 0.35, 0.009]], click: [2400, 0.7, 0.004], low: [210, 0.6, 0.024], g: 0.3 },
+    bang: { hz: 150, notes: [[1, 1, 0.075], [2.05, 0.85, 0.055], [3.3, 0.5, 0.036], [5.2, 0.22, 0.016]], click: [620, 1.1, 0.034], low: [74, 0.9, 0.08], g: 0.62 }
   };
   function hitsBuild() {
     for (const k in HIT) { const H = HIT[k], most = Math.max(...H.notes.map(n => n[2]), H.low ? H.low[2] : 0, H.click[2]); H.last = -1; H.b = [0, 1, 2].map(() => buffer(Math.min(0.9, most * 7 + 0.01), (d, n, c, sr) => {
@@ -66,50 +67,36 @@ const Sound = (() => {
   // v: how hard, 0 to 1. A gentle touch is duller as well as quieter. at: [left or right, near or far], or left out for the toy itself
   function hit(k, v = 1, o = {}) {
     if (!ok() || !(v > 0.01)) return; const H = HIT[k], t = ac.currentTime + (o.wait || 0); if (!H || (!o.wait && t - H.last < (o.gap || 0.012) && t >= H.last)) return; H.last = t; hits = hits.filter(e => e > ac.currentTime); if (hits.length > 26) return;
-    const s = ac.createBufferSource(), f = filt('lowpass', 500 + 9000 * Math.pow(v, 1.3) * (o.bright || 1), 0.3), g = gain(H.g * Math.pow(v, 0.85) * (o.g || 1)); s.buffer = H.b[rnd() * 3 | 0]; s.playbackRate.value = (o.pitch || 1) * (0.975 + rnd() * 0.05) * mix(0.55, 1, pace); s.connect(f); f.connect(g);
+    const s = ac.createBufferSource(), f = filt('lowpass', 450 + 5600 * Math.pow(v, 1.3) * (o.bright || 1), 0.3), g = gain(H.g * Math.pow(v, 0.85) * (o.g || 1)); s.buffer = H.b[rnd() * 3 | 0]; s.playbackRate.value = (o.pitch || 1) * (0.975 + rnd() * 0.05) * mix(0.55, 1, pace); s.connect(f); f.connect(g);
     if (o.at) { const near = clamp(o.at[1]), p = pan(clamp(o.at[0], -1), N.bus); g.gain.value *= 0.25 + 0.75 * near; g.connect(p); g.connect(gain(0.3 + 0.3 * (1 - near), N.wet)); } else g.connect(N.toy);
     s.start(t); hits.push(t + s.buffer.duration);
   }
 
   /* ---------- an engine ----------
-     A row of bangs, one for each cylinder, sent down a pipe. The row is drawn once and then played faster or slower, so the pitch is how often a cylinder fires.
-     strong: how hard each cylinder pushes. late: when it comes, if the gaps are uneven. pipe: the notes the exhaust adds, [pitch, sharpness, loudness in dB]. */
-  const MAKE = {
-    // six cylinders lying flat, in the sports car and the race car: smooth, with a hollow rasp when it pulls
-    six: { strong: [1, 0.84, 0.96, 0.8, 1, 0.88], wide: 0.17, pipe: [[240, 1.1, 4.4], [640, 1.7, 9], [1500, 1.5, 9]], drive: 2.3, dark: 620, light: 2900, rattle: [3000, 0.35], level: 0.085 },
-    // six in a V, in the police car: each row of three has its own pipe, so every other bang is a little stronger, and it growls
-    vee: { strong: [1, 0.66, 0.93, 0.62, 0.97, 0.7], wide: 0.19, pipe: [[200, 1.1, 5], [500, 1.6, 9], [1050, 1.5, 9], [2300, 1.4, 5]], drive: 2.7, dark: 580, light: 2500, rattle: [2500, 0.4], level: 0.085 },
-    // four in a row
-    four: { strong: [1, 0.9, 0.97, 0.86], wide: 0.2, pipe: [[190, 1.1, 5], [520, 1.5, 9], [1150, 1.4, 5]], drive: 2.4, dark: 560, light: 2300, rattle: [2400, 0.35], level: 0.09 },
-    // four in a row that burn diesel, in the trucks and the digger: slow, heavy, and each bang has a knock to it
-    truck: { strong: [1, 0.82, 0.94, 0.76], wide: 0.13, pipe: [[165, 1.2, 4.6], [460, 1.6, 12], [980, 1.5, 17], [2100, 1.4, 14]], drive: 3, dark: 700, light: 1900, rattle: [2100, 0.85], level: 0.09 },
-    // the locomotive: twelve cylinders in a V. Its two sides stand at 45 degrees, so the bangs come in uneven pairs. That is the chant you hear from the platform
-    v12: { strong: [1, 0.7, 0.86, 0.62, 0.94, 0.68, 0.8, 0.6, 0.98, 0.7, 0.78, 0.58], late: [0, -0.5, 0, -0.5, 0, -0.5, 0, -0.5, 0, -0.5, 0, -0.5], wide: 0.24, pipe: [[140, 1, 6], [370, 1.6, 9], [760, 1.5, 9], [1650, 1.3, 5]], drive: 3.2, dark: 780, light: 2100, rattle: [1700, 0.95], level: 0.1 }
-  };
-  const AT = 40;   // bangs a second when the row is played at the speed it was drawn
+     js/engine.js works out every burst of every cylinder while it plays. Here it is only told how fast and how hard, and how loud. */
+  // up: a phone plays little of an engine's low end, so what it can play is lifted, most of all standing still
   function Engine(kind) {
-    const m = MAKE[kind], n = m.strong.length, sr = ac.sampleRate, per = Math.round(sr / AT), L = per * n * 4, row = ac.createBuffer(2, L, sr), p = row.getChannelData(0), e = row.getChannelData(1);
-    for (let k = 0; k < n * 4; k++) { const i = k % n, a = m.strong[i] * (0.92 + 0.16 * rnd()), t0 = Math.round((k + (m.late ? m.late[i] : 0) + 0.02 * (rnd() - 0.5)) * per) + L; for (let j = 0; j < per * 2.4; j++) { const x = j / per, q = (t0 + j) % L; p[q] += a * ((1 - Math.exp(-x / 0.018)) * Math.exp(-x / m.wide) - 0.34 * Math.exp(-(((x - 0.5) / 0.17) ** 2))); e[q] += a * (1 - Math.exp(-x / 0.008)) * Math.exp(-x / (m.wide * 0.55)); } }
-    let mean = 0, top = 0; for (let i = 0; i < L; i++) mean += p[i] / L; for (let i = 0; i < L; i++) { p[i] -= mean; top = Math.max(top, Math.abs(p[i])); } for (let i = 0; i < L; i++) p[i] /= top;
-    const src = loop(row), split = ac.createChannelSplitter(2), push = gain(m.drive), bend = ac.createWaveShaper(), cut = filt('lowpass', m.dark, 0.4), out = gain(0, N.hood); bend.curve = curve(1.6); src.connect(split); split.connect(push, 0); push.connect(bend); let q = bend; for (const [hz, s, db] of m.pipe) { const f = filt('peaking', hz, s, null, db); q.connect(f); q = f; } q.connect(cut); cut.connect(out);
-    // the breath between the bangs, let through by the bangs themselves
-    const gate = gain(0), br = filt('bandpass', m.rattle[0], 0.6), bg = gain(0, out); split.connect(gate.gain, 1); N.hiss.connect(gate); gate.connect(br); br.connect(bg);
-    return { kind, set(hz, load, vol) { load = clamp(load); go(src.playbackRate, Math.max(0.02, hz / AT), 0.045); go(push.gain, m.drive * (0.45 + 0.9 * load), 0.08); go(cut.frequency, (m.dark + m.light * load + hz * 5) * (1 + 0.5 * bare), 0.08); go(bg.gain, m.rattle[1] * (0.3 + 0.7 * load) * (1.6 + 11 * bare), 0.08); go(out.gain, vol * m.level * (0.3 + 0.7 * load), 0.09); }, stop() { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0, ac.currentTime, 0.06); src.onended = () => { out.disconnect(); N.hiss.disconnect(gate); }; src.stop(ac.currentTime + 0.5); } };
+    const up = filt('peaking', 850, 0.55, N.hood, 8), out = gain(0, up), near = gain(0.7, out); let src, hzP, loadP, awake = null, sleeping = true;
+    if (N.live) { src = new AudioWorkletNode(ac, 'toy-engine', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { kind } }); hzP = src.parameters.get('hz'); loadP = src.parameters.get('load'); awake = src.parameters.get('awake'); const two = ac.createChannelSplitter(2); src.connect(two); two.connect(out, 0); two.connect(near, 1); }
+    else {     // an old browser: a few seconds of the same engine, worked out beforehand and played faster or slower
+      const e = new Cylinders(kind, ac.sampleRate), L = e.m.n * 24, row = buffer(L / 90, d => { e.run(new Float32Array(9000), 90, 0.7); for (let i = 0; i < d.length; i += 128) e.run(d.subarray(i, i + 128), 90, 0.7); for (let i = 0; i < 400; i++) d[i] *= i / 400; }), cut = filt('lowpass', 2000, 0.3, out); src = loop(row, cut); hzP = { set: v => go(src.playbackRate, Math.max(0.03, v / 90), 0.045) }; loadP = { set: v => go(cut.frequency, 900 + 4000 * v, 0.08) }; }
+    const to = (p, v, t) => p.set ? p.set(v) : go(p, v, t);
+    return { kind, out, set(hz, load, vol) { const t = ac.currentTime; if (awake && sleeping !== !(vol > 0)) { sleeping = !(vol > 0); awake.cancelScheduledValues(t); awake.setValueAtTime(sleeping ? 0 : 1, sleeping ? t + 0.7 : t); } if (vol > 0 || !awake) { to(hzP, Math.max(0, hz), 0.045); to(loadP, clamp(load), 0.06); go(near.gain, 0.7 + 3 * bare, 0.1); go(up.gain, 9 - 3 * clamp(load), 0.1); } go(out.gain, 0.36 * vol * (1 + 0.55 * (1 - clamp(load)) ** 2), vol > 0 ? 0.05 : 0.1); },
+      stop() { out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0, ac.currentTime, 0.06); setTimeout(() => { out.disconnect(); src.disconnect(); if (src.stop) src.stop(); else src.port.postMessage(0); }, 600); } };
   }
 
   /* ---------- wheels on a floor ----------
-     A wooden wheel on a wooden floor is hundreds of tiny knocks, and each one makes the wood ring. So this is a rain of knocks, sent through the notes that wood rings at.
-     Slow, the knocks are far apart and can be heard one by one. Fast, they run together into a rumble. The notes stay where they are: a car does not get smaller when it speeds up.
-     And no wheel is quite round, so the sound swells once in every turn.
-     note: how high the floor rings. ring: how much. top: how much of that is the bright part. low: the rumble underneath. brush: cloth or paper */
-  const FLOOR = { floor: { note: 1, ring: 1, top: 0.75, low: 0.42, brush: 0 }, wood: { note: 0.8, ring: 1.35, top: 0.9, low: 0.62, brush: 0 }, book: { note: 0.66, ring: 0.42, top: 0.3, low: 0.5, brush: 0.055 }, rug: { note: 0.7, ring: 0.13, top: 0.1, low: 0.42, brush: 0.15 }, cushion: { note: 0.5, ring: 0.03, top: 0, low: 0.42, brush: 0.07 }, track: { note: 1.22, ring: 1.05, top: 0.9, low: 0.4, brush: 0 }, air: { note: 1, ring: 0, top: 0, low: 0, brush: 0 } },
-    RING = [[215, 7, 0.7], [365, 10, 0.85], [590, 13, 1], [905, 14, 1], [1380, 13, 0.95], [2150, 9, 0.8]];      // pitch, how long it rings, how loud: a small hollow box of wood on boards
+     A wooden wheel on a wooden floor is thousands of tiny knocks, far too many to hear one by one. Together they are a low, rough rumble, and the wood it rolls on colours it, broadly, without ever ringing like a bell.
+     No wheel is quite round, so it swells once in every turn.
+     note: how high the floor speaks. ring: how loud. top: how much of that is the bright part. low: the rumble underneath. brush: cloth or paper */
+  const FLOOR = { floor: { note: 1, ring: 1, top: 0.7, low: 0.5, brush: 0 }, wood: { note: 0.84, ring: 1.2, top: 0.7, low: 0.62, brush: 0 }, book: { note: 0.7, ring: 0.5, top: 0.3, low: 0.5, brush: 0.05 }, rug: { note: 0.7, ring: 0.16, top: 0.1, low: 0.42, brush: 0.12 }, cushion: { note: 0.5, ring: 0.05, top: 0, low: 0.42, brush: 0.06 }, track: { note: 1.1, ring: 1.05, top: 0.75, low: 0.45, brush: 0 }, air: { note: 1, ring: 0, top: 0, low: 0, brush: 0 } },
+    BODY = [[170, 1.1, 0.8], [330, 1.5, 1], [600, 1.6, 0.95], [1050, 1.4, 0.5], [1900, 1, 0.2]];      // pitch, how narrow, how loud
   function Roll(to) {
-    const knocks = buffer(4.3, (d, n, c, sr) => { for (let k = 0; k < 760; k++) { const t0 = rnd() * n | 0, a = (0.12 + 0.88 * Math.pow(rnd(), 4)) * (rnd() < 0.5 ? -1 : 1), l = sr * (0.0006 + 0.0012 * rnd()) | 0; for (let i = 0; i < l; i++) d[(t0 + i) % n] += a * Math.sin(Math.PI * i / l); } });
-    const out = gain(0, to), turn = gain(1, out), lop = osc(wave([1, 0.45]), 2), deep = gain(0, turn.gain), src = loop(knocks), ring = gain(0, turn), low = filt('bandpass', 150, 0.8), lg = gain(0, turn), brush = filt('bandpass', 2300, 0.5), bg = gain(0, turn); lop.connect(deep); low.connect(lg); brush.connect(bg); const rum = loop(N.brown, low); N.hiss.connect(brush);
-    const notes = RING.map(([hz, q, a], i) => { const f = filt('bandpass', hz, q), g = gain(0, ring); src.connect(f); f.connect(g); return { hz, a: a * Math.sqrt(q), i, f, g }; });
-    return (v, kind = 'floor', spin = 4.6 * v) => { const F = FLOOR[kind] || FLOOR.floor; v = clamp(v); go(out.gain, (0.13 + 0.29 * v) * clamp(v / 0.05), 0.06); go(src.playbackRate, 0.16 + 1.15 * v, 0.08); go(ring.gain, F.ring * (0.35 + 1.05 * v), 0.05); go(lop.frequency, Math.max(0.05, spin), 0.08); go(deep.gain, 0.3 - 0.12 * v, 0.1);
-      for (const q of notes) { go(q.f.frequency, q.hz * F.note, 0.04); go(q.g.gain, q.a * (q.i < 3 ? 1 : mix(1, F.top * (0.45 + 0.75 * v), (q.i - 2) / 3)), 0.06); } go(lg.gain, F.low * v * 1.6, 0.06); go(low.frequency, 110 + 90 * v, 0.08); go(rum.playbackRate, 0.5 + 0.9 * v, 0.1); go(bg.gain, F.brush * v, 0.05); };
+    const grain = buffer(3.7, (d, n, c, sr) => { for (let k = 0; k < 5200; k++) { const t0 = rnd() * n | 0, a = (0.3 + 0.7 * rnd() * rnd()) * (rnd() < 0.5 ? -1 : 1), l = sr * (0.0005 + 0.0016 * rnd()) | 0; for (let i = 0; i < l; i++) d[(t0 + i) % n] += a * Math.sin(Math.PI * i / l); } });
+    const out = gain(0, to), turn = gain(1, out), lop = osc(wave([1, 0.45]), 2), deep = gain(0, turn.gain), src = loop(grain), ring = gain(0, turn), low = filt('bandpass', 130, 0.8), lg = gain(0, turn), brush = filt('bandpass', 1900, 0.5), bg = gain(0, turn); lop.connect(deep); low.connect(lg); brush.connect(bg); const rum = loop(N.brown, low); N.hiss.connect(brush);
+    const parts = BODY.map(([hz, q, a], i) => { const f = filt('bandpass', hz, q), g = gain(0, ring); src.connect(f); f.connect(g); return { hz, a, i, f, g }; });
+    return (v, kind = 'floor', spin = 4.6 * v) => { const F = FLOOR[kind] || FLOOR.floor; v = clamp(v); go(out.gain, (0.06 + 0.12 * v) * clamp(v / 0.06), 0.07); go(src.playbackRate, 0.5 + 0.6 * v, 0.1); go(ring.gain, F.ring * (0.4 + 0.6 * v), 0.06); go(lop.frequency, Math.max(0.05, spin), 0.08); go(deep.gain, 0.22 - 0.1 * v, 0.1);
+      for (const q of parts) { go(q.f.frequency, q.hz * F.note, 0.05); go(q.g.gain, q.a * (q.i < 3 ? 1 : F.top * (0.35 + 0.65 * v)), 0.06); } go(lg.gain, F.low * v * 1.6, 0.06); go(low.frequency, 100 + 80 * v, 0.08); go(rum.playbackRate, 0.5 + 0.9 * v, 0.1); go(bg.gain, F.brush * v, 0.05); };
   }
   // one thing dragged over another: a tyre that slips, a brake, a rope, a creaking hinge. hz is the note, rough is how much it stutters
   function Rub(to) {
@@ -161,11 +148,11 @@ const Sound = (() => {
     if (H) {
       const lp = filt('lowpass', H.soft * 0.5, 0.5, out), w = wave(H.wave), all = []; lp.frequency.setTargetAtTime(H.soft, t, H.up * 0.8);
       H.notes.forEach((hz, i) => { const a = t + i * H.apart, g = gain(0, lp), o = ac.createOscillator(); o.setPeriodicWave(w); o.frequency.setValueAtTime(hz * H.from, a); o.frequency.setTargetAtTime(hz, a, H.up * 0.45); g.gain.setValueAtTime(0, a); g.gain.setTargetAtTime(H.loud[i], a, H.up * 0.5); o.connect(g); o.start(a); own.push(o); all.push(o); if (H.wobble) { const l = ac.createOscillator(); l.frequency.value = 5.1 + i * 0.6; l.connect(gain(H.wobble, o.detune)); l.start(t); own.push(l); } if (H.breath) { const f = filt('bandpass', hz * 2, H.wobble ? 9 : 2, gain(H.breath * 2, g)); N.hiss.connect(f); air.push(f); } });
-      out.gain.setTargetAtTime(H.g, t, 0.018); drop = at => all.forEach(o => { o.frequency.cancelScheduledValues(at); o.frequency.setTargetAtTime(H.notes[all.indexOf(o)] * H.from, at, 0.07); }); secs = H.up;
+      out.gain.setTargetAtTime(1.7 * H.g, t, 0.018); drop = at => all.forEach(o => { o.frequency.cancelScheduledValues(at); o.frequency.setTargetAtTime(H.notes[all.indexOf(o)] * H.from, at, 0.07); }); secs = H.up;
     } else {
       // a siren is a wheel with holes in it, spinning in the wind. The fire truck's winds up and runs down. The police car's goes up and down by itself
       const fire = k === 'siren', o = ac.createOscillator(), o2 = ac.createOscillator(), lp = filt('lowpass', 2000, 0.6, out), w = wave(fire ? [1, 0.5, 0.36, 0.2, 0.14, 0.08] : [1, 0.16, 0.3, 0.05, 0.1]); [o, o2].forEach((q, i) => { q.setPeriodicWave(w); q.connect(gain(i ? (fire ? 0.6 : 0.25) : 1, lp)); const p = q.frequency, r = i ? (fire ? 1.2 : 1.006) : 1; if (fire) { p.setValueAtTime(150 * r, t); p.setTargetAtTime(760 * r, t, 0.75); } else { p.setValueAtTime(520 * r, t); let a = t; for (let n = 0; n < 4; n++) { p.exponentialRampToValueAtTime(1150 * r, a += n ? 0.95 : 0.42); p.exponentialRampToValueAtTime(600 * r, a += 1.35); } } q.start(t); own.push(q); });
-      out.gain.setTargetAtTime(fire ? 0.085 : 0.075, t, fire ? 0.16 : 0.03); secs = fire ? 1.1 : 0.2; drop = at => [o, o2].forEach((q, i) => { const p = q.frequency; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(at); else p.cancelScheduledValues(at); p.setTargetAtTime((fire ? 130 : 430) * (i ? (fire ? 1.2 : 1.006) : 1), at, fire ? 0.9 : 0.2); });
+      out.gain.setTargetAtTime(fire ? 0.14 : 0.125, t, fire ? 0.16 : 0.03); secs = fire ? 1.1 : 0.2; drop = at => [o, o2].forEach((q, i) => { const p = q.frequency; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(at); else p.cancelScheduledValues(at); p.setTargetAtTime((fire ? 130 : 430) * (i ? (fire ? 1.2 : 1.006) : 1), at, fire ? 0.9 : 0.2); });
     }
     out.connect(N.place); out.connect(gain(H ? H.echo * 0.7 : 0.4, N.echo)); const end = at => { at = Math.max(at, ac.currentTime); drop(at); out.gain.cancelScheduledValues(at); out.gain.setTargetAtTime(0, at, secs * 0.45); own[0].onended = () => { out.disconnect(); air.forEach(f => N.hiss.disconnect(f)); }; own.forEach(o => o.stop(at + secs * 3.2)); };
     horn = { t, k, end, late: setTimeout(() => hush(), 6000) };   // it lets go by itself, in case the finger's leaving was never noticed
@@ -174,15 +161,15 @@ const Sound = (() => {
 
   return {
     get on() { return on; }, set on(v) { on = v; if (!v) this.quiet(); },
-    get awake() { return !!ok(); }, get horn() { return horn && horn.k; }, get engineKind() { return engine && engine.kind; }, MAKE, HIT, FLOOR,
+    get awake() { return !!ok(); }, get horn() { return horn && horn.k; }, get engineKind() { return engine && engine.kind; }, get live() { return !!(N && N.live); }, ready: Promise.resolve(), HIT, FLOOR,
     // the browser lets a page make sound only after a touch
-    wake() { if (!on) return; if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); build(); } catch (e) { ac = null; return; } } if (ac.state === 'suspended') { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } },
+    wake() { if (!on) return; if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); build(); } catch (e) { ac = null; return; } const W = ac.audioWorklet; N.wait = !!W; if (W) this.ready = W.addModule('js/engine.js').then(() => { N.live = true; }, () => {}).then(() => { N.wait = false; }); } if (ac.state === 'suspended') { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } },
     // stop everything that keeps going: nothing is moving any more
-    quiet() { hush(); if (!N) return; N.roll(0); N.rub(0); N.hum(0); N.wind(0); if (N.motor) N.motor(0, 100); if (N.blower) N.blower(0, 900); if (engine) engine.set(20, 0, 0); },
+    quiet() { hush(); if (!N) return; N.roll(0); N.rub(0); N.hum(0); N.wind(0); if (N.motor) N.motor(0, 100); if (N.blower) N.blower(0, 900); if (engine) engine.set(0, 0, 0); },
     pace(v) { pace = clamp(v, 0.05, 1); },
     here(side, near) { if (!ok()) return; if (N.place.pan) go(N.place.pan, clamp(side, -1), 0.06); go(N.toy.gain, 0.45 + 0.55 * clamp(near), 0.1); },
-    open(v) { bare = clamp(v); if (ok()) go(N.hood.frequency, 1600 * Math.pow(5.6, bare), 0.1); }, tunnel(v) { if (ok()) go(N.boxed.gain, 0.5 * clamp(v), 0.08); },
-    engine(kind, hz, load, vol = 1) { if (!ok()) return; if (!kind) { if (engine) engine.set(20, 0, 0); return; } if (!engine || engine.kind !== kind) { if (engine) engine.stop(); engine = Engine(kind); } engine.set(hz, load, vol); },
+    open(v) { bare = clamp(v); if (ok()) go(N.hood.frequency, 2300 * Math.pow(4.4, bare), 0.1); }, tunnel(v) { if (ok()) go(N.boxed.gain, 0.5 * clamp(v), 0.08); },
+    engine(kind, hz, load, vol = 1) { if (!ok()) return; if (!kind) { if (engine) engine.set(0, 0, 0); return; } if (N.wait) return; if (!engine || engine.kind !== kind) { if (engine) engine.stop(); engine = Engine(kind); } engine.set(hz, load, vol); },
     motor(v, hz) { if (ok() && (v > 0 || N.motor)) motor()(v, hz); }, blower(v, hz) { if (ok() && (v > 0 || N.blower)) blower()(v, hz); },
     roll(v, kind, spin) { if (ok()) N.roll(v, kind, spin); }, rub(v, hz, stick, rough) { if (ok()) N.rub(v, hz, stick, rough); }, hum(v, hz, t) { if (ok()) N.hum(v, hz, t); }, wind(v, hz, sharp) { if (ok()) N.wind(v, hz, sharp); },
     knock(v = 0.45) { hit('block', v, { pitch: 1.25, g: 0.8 }); },   // a tap of wood on wood, for a button
