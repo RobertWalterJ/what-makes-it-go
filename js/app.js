@@ -144,7 +144,7 @@ let play = 0, lent = 0, tale = [], at = -1, beatT = 0, played = 0, stay = false,
 const SHOW = {
   wheel: [[0, 3.6, 3], [1, 3.6, 1.6]], ramp: [[0, 6, 2.6], [1, 4, 2]], lever: [[0, 2.4, 1.6], [0, 2.4, 1.6], [1, 2.4, 1.6], [1, 2.4, 1.6], [2, 2.6, 1.6]], pulley: [[0, 3, 2], [0, 3, 2], [1, 4.4, 2.4]], screw: [[0, 8, 1], [1, 7, 1]],
   gears: [[0, 9, 0.6], [1, 9, 0.6], [2, 9, 0.6]], gearbox: [[0, 11, 0], [1, 6, 0], [2, 9, 0]], clutch: [[0, 7, 0], [1, 6, 0]], brake: [[0, 5.5, 0], [1, 4, 0]], steering: [[1, 0, 2], [0, 0, 3.6], [1, 0, 2], [2, 0, 3.6]], spring: [[0, 10, 2], [1, 9, 3], [2, 8, 2], [3, 8, 1]], cam: [[0, 11, 0], [1, 5, 0]],
-  grip: [[0, 2.6, 2.4], [1, 6.6, 2.4]], blocks: [[0, 3.6, 2], [1, 4.8, 2], [2, 5, 2.4]], warm: [[0, 9, 5], [1, 6, 2], [2, 9, 5]], cooling: [[0, 13, 0], [1, 16, 0]], diesel: [[0, 13, 0], [1, 13, 0], [2, 13, 0]], light: [[0, 3, 1.6], [0, 3, 1.6], [1, 3, 1.6]], motor: [[0, 6, 2], [1, 6, 2]], generator: [[0, 8, 1.4], [1, 8, 1.6], [2, 8, 1.4]], station: [[0, 14, 3]],
+  grip: [[0, 2.6, 2.4], [1, 6.6, 2.4]], blocks: [[0, 3.6, 2], [1, 4.8, 2], [2, 5, 2.4]], warm: [[0, 9, 5], [1, 6, 2], [2, 9, 5]], cooling: [[0, 13, 0], [1, 16, 0]], diesel: [[0, 13, 0], [1, 13, 0], [2, 13, 0]], light: [[0, 3, 1.6], [0, 3, 1.6], [1, 3, 1.6]], motor: [[0, 6, 2], [1, 6, 2]], generator: [[0, 8, 1.4], [1, 8, 1.6], [2, 8, 1.4]], station: [[0, 14, 3]], acdc: [[0, 7, 1.6], [1, 11, 1.6], [2, 12, 1.6]],
   frame: [[0, 6.2, 0.4], [1, 7, 1.4]], bridge: [[0, 9, 1], [1, 9, 1], [2, 9, 1]]
 };
 function story() {
@@ -283,7 +283,7 @@ function reach() {
 }
 const cutOut = () => sim.out > 0.25, hands = () => hand && reach()[hand.i];
 // how heavy a thing is to turn. A heavy one trails behind the finger and catches up
-const WEIGHT = { ramp: s => s.pick ? 0.7 : 0.35, lever: s => [0.15, 0.45, 0.8][s.pick], pulley: s => s.pick ? 0.25 : 0.5, screw: () => 0.3, clutch: () => 0.35, brake: () => 0.3, gearbox: s => [0.2, 0.05, 0.5][s.pick], spring: () => 0.2, cam: () => 0.3, grip: () => 0.2, diesel: s => 0.25 + 0.6 * clamp(s.squeeze || 0), generator: s => 0.2 + 0.6 * clamp(s.b || 0), station: () => 0.4, cooling: () => 0.35, frame: s => s.pick ? 0.75 : 0.3, bridge: s => s.pick ? 0.7 : 0.35 };
+const WEIGHT = { ramp: s => s.pick ? 0.7 : 0.35, lever: s => [0.15, 0.45, 0.8][s.pick], pulley: s => s.pick ? 0.25 : 0.5, screw: () => 0.3, clutch: () => 0.35, brake: () => 0.3, gearbox: s => [0.2, 0.05, 0.5][s.pick], spring: () => 0.2, cam: () => 0.3, grip: () => 0.2, diesel: s => 0.25 + 0.6 * clamp(s.squeeze || 0), generator: s => 0.2 + 0.6 * clamp(s.b || 0), station: () => 0.4, acdc: () => 0.3, cooling: () => 0.35, frame: s => s.pick ? 0.75 : 0.3, bridge: s => s.pick ? 0.7 : 0.35 };
 const buzz = ms => { if (st.buzz && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
 function take(g, dt, heavy = 0.2) { const lim = g.turn ? 2.4 : 60, k = 1 - Math.exp(-dt * (5 + 50 * (1 - heavy) ** 2)); hand.acc = clamp(hand.acc, -lim, lim); const d = hand.acc * k; hand.acc -= d; if (g.turn) { hand.tick += Math.abs(d); if (hand.tick > 0.52) { hand.tick = 0; buzz(5 + 7 * heavy); } } return d; }
 /* a finger turning a wheel or the engine of a toy. Returns true while it does, and the rest of the machine follows */
@@ -320,7 +320,7 @@ function showCues(dt) {
 /* ---------- ways to look, and building it up piece by piece ---------- */
 const same = (a, b) => Math.abs(Math.sin((a - b) / 2)) < 0.02;
 function look(name) { const v = VIEWS[name], on = view && view.name === name; view = on || !v ? null : { az: cs.az + Math.atan2(Math.sin(v[0] - cs.az), Math.cos(v[0] - cs.az)), el: v[1], name }; if (!view) cs.az = Math.atan2(Math.sin(cs.az), Math.cos(cs.az)); dirty = 120; Sound.wake(); chips(); }
-const SHORT = { 'Pivot near the load': 'By the load', 'In the middle': 'Middle', 'Near your hand': 'By your hand', 'Oil tube only': 'Oil only', 'Small turns big': 'Small to big', 'Big turns small': 'Big to small', 'Three in a row': 'Three' };   // on a phone
+const SHORT = { 'Pivot near the load': 'By the load', 'In the middle': 'Middle', 'Near your hand': 'By your hand', 'Oil tube only': 'Oil only', 'Small turns big': 'Small to big', 'Big turns small': 'Big to small', 'Three in a row': 'Three', 'DC: one way': 'DC', 'AC: out and back': 'AC' };   // on a phone
 /* the row beside Play: the choices of a small machine, or the things this toy can do. On a phone it slides sideways */
 function chips() {
   const v = $('views'), sm = small(), s = st.stage, car = st.toy === 'car', wr = car && wears(), key = [sm, s, st.part, find, sm && part().s.pick, st.toy, view && view.name, bare, buildTo, sim.build == null, out, flipped, st.cut, sim.bend, st.shape, wr && wr.join(), W < 520].join(); if (v.dataset.k === key) return;
@@ -386,7 +386,7 @@ function more() {
 }
 function pickPart(k) { const was = small(); letGo(); find = null; if (was && k === st.part) return; st.toy = 'parts'; st.part = k; sim.power = 0; sim.coast = 0; settle(); greet(); if (!was) snapView = true; Sound.wake(); Sound.knock(); }
 // jump to the car and point at the same part there
-function showIn() { const k = st.part; st.toy = WORDS.small[k].toy || 'car'; st.stage = 2; Object.assign(sim, { x: 0, wE: 0, wW: 0, power: 0, out: 0, big: 0, open: 1, detail: 1 }); settle(k); snapView = true; Sound.knock(); if (FIND[k]) act(FIND[k](cur())); else { Sound.wake(); sim.coast = 3; } }
+function showIn() { const k = st.part; st.toy = WORDS.small[k].toy || 'car'; st.stage = 2; Object.assign(sim, { x: 0, wE: 0, wW: 0, power: 0, out: 0, big: 0, open: 1, detail: 1 }); settle(k); const from = WORDS.small[k].from && WORDS.small[k].from(cur()); if (from) view = { az: from[0], el: from[1] }; snapView = true; Sound.knock(); if (FIND[k]) act(FIND[k](cur())); else { Sound.wake(); sim.coast = 3; } }
 function settle(at = null) { calm(); find = at; bare = !!at; sim.solid = at && /spring|brake|steering|wheel|screw|grip/.test(at) ? 1 : 0; sim.tyres = at && /wheel|screw|grip/.test(at) ? 1 : 0; sim.noBrakes = at === 'spring' && /over|tractor/.test(cur().kind); out = lid = false; flipped = false; view = null; sim.build = null; buildTo = 0; cs.az = Math.atan2(Math.sin(cs.az), Math.cos(cs.az)); sim.held = false; sim.coast = 0; dirty = 150; Object.keys(toys).forEach(k => { toys[k].root.visible = k === st.toy; }); makeTags(); chips(); panel(); save(); resize(); steady(); if (play === 1 || (play && resume)) begin(); else if (play) setPlay(0); }
 function pickToy(k) { if (k === st.toy && !find) return; find = null; if (small()) snapView = true; st.toy = k; Object.assign(sim, { x: 0, wE: 0, wW: 0, power: 0, current: 0, out: 0, big: st.stage === 3 ? 0.3 : 0 }); settle(); Sound.wake(); Sound.knock(); }
 function pickStage(i) { if (i === st.stage && !find) return; find = null; st.stage = i; settle(); greet(); Sound.wake(); Sound.knock(); }
