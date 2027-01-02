@@ -70,7 +70,7 @@ const Frames = (() => {
 
   // brakes on every wheel, and the steering: wheel, column, a bar that slides across the car, and a rod from each end of it to a front wheel
   function wheelEnds(S, { m, ax, R, sw, rackX, rackY, D, M }) {
-    const f = Math.sign(rackX - ax[1]), LA = 10, slide = at(new T.Group(), rackX, rackY, 0), rods = [], dots = new T.Group(); D.run.add(slide); slide.add(bake(group(rod(1.1, 25, m.steel, 'z', 0.3, 16), ...[-2, 0, 2].map(i => at(box(0.9, 0.5, 0.7, m.dot2, 0.1, 0.1), 0, 1, i * 5.6)))));
+    const f = Math.sign(rackX - ax[1]), LA = 10, slide = at(new T.Group(), rackX, rackY, 0), rods = [], dots = new T.Group(); M.sw = sw; D.run.add(slide); slide.add(bake(group(rod(1.1, 25, m.steel, 'z', 0.3, 16), ...[-2, 0, 2].map(i => at(box(0.9, 0.5, 0.7, m.dot2, 0.1, 0.1), 0, 1, i * 5.6)))));
     both(m, (s, q) => { ax.forEach((x, i) => { const b = Works.brake(0, 15, { ...m, ...q }); hubAt(M, i, s).add(at(b, 0, 0, -s * 0.2)); M.brakes.push(b); });
       S.run.add(at(rod(2, 5, q.iron, 'z', 0.4, 16), rackX, rackY, s * 6)); M.hold(1, s, link([ax[1] + f * 2, R - 3, s * 28], [ax[1] + f * LA, R - 3, s * 26.6], 1, q.iron));
       const k = pole(0.9, q.iron), e = at(K.mesh(new T.SphereGeometry(1.7, 14, 10), q.iron), 0, 0, 0); D.run.add(k, e); rods.push({ s, k, e }); });

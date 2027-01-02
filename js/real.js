@@ -59,3 +59,19 @@ const REAL = {
   }
 };
 for (const r of Object.values(REAL)) for (const q of [...r.photos, ...r.sounds]) if (!HAVE.includes(q.src)) q.src = null;
+
+/* More about the small machines, on other sites: [title, address, what it is]. */
+const YT = 'https://www.youtube.com/watch?v=', PHET = 'https://phet.colorado.edu/en/simulations/'; REAL.small = {
+  grip: [['Friction for kids', YT + 'qux5wMu9mqI', 'video']],
+  blocks: [['Balancing Act', PHET + 'balancing-act', 'PhET, something to try'], ['Where the balance point is', YT + 'CZsZz24QwNM', 'video']],
+  frame: [['Strong structures with triangles', 'https://www.pbs.org/video/strong-structures-triangles-qqlgej', 'PBS Design Squad, video'], ['Craft sticks: which shape is strongest?', 'https://www.sciencebuddies.org/stem-activities/popsicle-stick-trusses-what-shape-is-strongest', 'Science Buddies, something to build']],
+  bridge: [['Squashing and stretching in an arch bridge', 'https://www.pbs.org/wgbh/buildingbig/bridge/arch_forces.html', 'PBS Building Big'], ['Rectangles, arches and triangles', 'https://www.pbs.org/wgbh/buildingbig/lab/shapes_text.html', 'PBS Building Big'], ['Triangles and trusses', 'https://www.teachengineering.org/lessons/view/cub_trusses_lesson01', 'TeachEngineering']],
+  spring: [['Over the Waves, a film from 1938', 'https://archive.org/details/OvertheW1938', 'car springs and why they need help, 9 minutes'], ['Oil going through the piston', YT + '97qYsy9kkhY', 'animation'], ['How a car stops bouncing', 'https://www.youtube.com/shorts/pD-R3N_CJGU', 'short video']],
+  warm: [['How heat travels through things', YT + 'w_IbPRNZ6ho', 'video'], ['Heat, for older children', YT + 'RnvaaQbyNeA', 'video']],
+  cooling: [['The cooling system of an engine', YT + 'sRHDsEyEQ2M', 'saVRee, animation'], ['The thermostat opening', YT + 'aOXz5hlKO9s', 'animation'], ['How the cooling system works', 'https://www.howacarworks.com/basics/how-the-cooling-system-works', 'How a Car Works'], ['The Model T, with no pump', 'https://fordmodelt.net/model-t-cooling.htm', 'fordmodelt.net']],
+  diesel: [['Gasoline and diesel side by side', YT + 'bZUoLo5t7kg', 'video'], ['How diesel cars work', 'https://afdc.energy.gov/vehicles/how-do-diesel-cars-work', 'US Department of Energy']],
+  light: [['Build a circuit', PHET + 'circuit-construction-kit-dc', 'PhET, something to try']],
+  motor: [['How an electric motor works', YT + 'CWulQ1ZSE3c', 'Jared Owen, animation'], ['A motor with its brushes and split ring', 'https://nationalmaglab.org/magnet-academy/watch-play/interactive-tutorials/dc-motor/', 'MagLab, something to try']],
+  generator: [['Magnets and coils', PHET + 'faradays-electromagnetic-lab', 'PhET, something to try'], ['How water makes electricity', 'https://www.energy.gov/node/714646', 'US Department of Energy, video']],
+  station: [['How a generating station works', 'https://hydroquebec.com/a/how-generating-station-works/', 'Hydro-Québec'], ['The turbine and the magnets above it', 'https://hydroquebec.com/learning/hydroelectricite/turbine-alternateur.html', 'Hydro-Québec'], ['How hydro works', 'https://www.opg.com/news-resources/education/knowledge-is-power/hydro-how-it-works/', 'Ontario Power Generation']]
+};

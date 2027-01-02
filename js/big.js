@@ -6,7 +6,7 @@ const Big = (() => {
     air: new T.MeshStandardMaterial({ color: '#58b7ec', emissive: '#184a6a', roughness: 0.6 }), used: new T.MeshStandardMaterial({ color: '#7d8890', roughness: 0.8 }), white: new T.MeshStandardMaterial({ color: '#fff', emissive: '#7f858c', roughness: 0.9 }), spark: new T.MeshBasicMaterial({ color: '#fffbd6' }) });
   const gas = c => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.8, depthWrite: false });
 
-  /* ---------- one petrol cylinder: in, squeeze, pop, out. th = crank angle, th = 0 is the pop ----------
+  /* ---------- one gasoline cylinder: in, squeeze, pop, out. th = crank angle, th = 0 is the pop ----------
      Proportions follow a present-day 2.0 litre car engine: stroke 1.09 times the bore, rod 3.4 times the crank radius,
      a peaked roof with one inlet and one exhaust valve in view, two camshafts turning at half engine speed. */
   const LIFT = 4.6, IN = [TAU - 0.3, 3 * PI + 1.0], EX = [PI - 1.0, TAU + 0.3];
