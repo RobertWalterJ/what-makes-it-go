@@ -189,7 +189,7 @@ const Simple = (() => {
   };
   // the rest are in energy.js. They are made the same way, with the same helpers
   const more = f => Object.assign(make, f({ base, one, stretch, coil, X, toyWheel, ball, crank, run, spin, get m() { return m; }, get wd() { return wd; } }));
-  const GROUPS = [['Push, pull and lift', ['wheel', 'grip', 'ramp', 'lever', 'pulley', 'screw']], ['Things that stand up', ['blocks', 'frame', 'bridge']], ['Inside a car', ['gears', 'gearbox', 'clutch', 'brake', 'steering', 'spring', 'cam']], ['Hot and cold', ['warm', 'cooling', 'diesel']], ['Electricity', ['light', 'motor', 'generator', 'station', 'acdc']]], ORDER = GROUPS.flatMap(g => g[1]), built = {};
+  const GROUPS = [['Push, pull and lift', ['wheel', 'grip', 'ramp', 'lever', 'pulley', 'screw']], ['Things that stand up', ['blocks', 'frame', 'bridge']], ['Inside a car', ['gears', 'gearbox', 'clutch', 'brake', 'steering', 'spring', 'cam']], ['Hot and cold', ['warm', 'cooling', 'diesel']], ['Electricity', ['light', 'motor', 'generator', 'station', 'acdc', 'acmotor']]], ORDER = GROUPS.flatMap(g => g[1]), built = {};
   function get(k) { if (!m) { m = Machines.mats({}); Machines.setPass(m, 1); wd = wood(); } if (!built[k]) { const q = make[k](); q.key = k; q.s = { pick: q.start || 0, go: 0, dt: 1e-4, roll: 0, v: 0, held: false }; q.grabs = q.grabs || (() => []); q.g.traverse(o => { if (o.isMesh) o.receiveShadow = true; }); q.step(q.s); built[k] = q; } return built[k]; }
   return { ORDER, GROUPS, get, more };
 })();

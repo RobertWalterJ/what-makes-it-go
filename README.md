@@ -1,6 +1,6 @@
 # What makes it go
 
-A co-use app for a grown-up and a young child: three wooden toys (car, steam train, diesel-electric train) that roll, turn to glass, come apart, build up piece by piece and show how they work, in four stages from about 12 months to 5 and up. Twenty-four small machines sit beside them, from a wheel to a bridge to a power station, with the two kinds of electricity (AC and DC) side by side. A finger works everything directly: push the toy along, turn a wheel, crank the engine until it starts, press a bridge until it bends. **Play** runs any of them by itself, step by step, with words to say and a part to point at, and Pause holds it still. While a hand is on something Play waits, then carries on.
+A co-use app for a grown-up and a young child: three wooden toys (car, steam train, diesel-electric train) that roll, turn to glass, come apart, build up piece by piece and show how they work, in four stages from about 12 months to 5 and up. Twenty-five small machines sit beside them, from a wheel to a bridge to a power station, with the two kinds of electricity (AC and DC) side by side in a circuit that can be switched on and off and taken apart. A finger works everything directly: push the toy along, turn a wheel, crank the engine until it starts, press a bridge until it bends. **Play** runs any of them by itself, step by step, with words to say and a part to point at, and Pause holds it still. While a hand is on something Play waits, then carries on.
 
 **Open it:** https://robertwalterj.github.io/what-makes-it-go/ . In Chrome on Android, choose Install from the menu to give it its own icon. After the first visit it works with no connection.
 
@@ -13,9 +13,10 @@ Meant to be used beside a child, with the real toys on the floor. Canadian guida
 - `js/works.js`: engines, gearboxes, axles, springs, brakes, seats
 - `js/frames.js`: what holds everything together. Car floor and rails, truck ladder frame, steam plate frames, diesel underframe, suspension, steering, cabins
 - `js/machines.js`: the toys. Each is built in layers (`frame`, `run`, `engine` and so on), so it can be taken apart and built up
-- `js/big.js`: the enlarged cutaways (gasoline cylinder, a pair out of the V6, flat pair, back axle, steam cylinder and valve, generator and motor)
-- `js/simple.js`, `js/energy.js` and `js/stand.js`: the twenty-four small machines (`energy.js` has grip, blocks, heat and electricity; `stand.js` has triangles and the bridge), each with its own motion worked out from geometry or simple physics. `grabs` lists what a finger can turn or push in each. `GROUPS` in `simple.js` is the order they are listed in
+- `js/big.js`: the enlarged cutaways (gasoline cylinder, a pair out of the V6, flat pair, back axle, steam cylinder and valve, generator and motor in the older DC kind and the newer AC kind)
+- `js/simple.js`, `js/energy.js` and `js/stand.js`: the twenty-five small machines (`energy.js` has grip, blocks, heat and electricity; `stand.js` has triangles and the bridge), each with its own motion worked out from geometry or simple physics. `grabs` lists what a finger can turn or push in each. `GROUPS` in `simple.js` is the order they are listed in
 - `js/words.js`: everything the grown-up reads. Edit this to change the script. `WORDS.show` and `WORDS.cut` are the steps of Play for the toys
+- `js/teach.js`: how to teach with each machine. A question to ask, words for a child of one and for four and up (`say` in `words.js` is for two and three), something to act out, and what to do with the real toy afterwards
 - `js/real.js`: photographs, recordings, numbers and links for the real machines, and `REAL.small`, the links for the small ones. `HAVE` lists the files present in `media/`; anything not listed shows as a link
 - `js/engine.js`: the engines. It works out every burst of every cylinder while it plays. The same file as in Toy room
 - `js/sound.js`: makes every other sound in code. The same file as in Toy room. No music and nothing in the background

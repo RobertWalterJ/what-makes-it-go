@@ -176,35 +176,51 @@ const Big = (() => {
       } };
   }
 
-  /* ---------- generator on the left, motor on the right: the same machine, run both ways ---------- */
-  function electric() {
-    const m = M(), g = new T.Group(), sep = 118, coils = [[], []];
-    const N = 18, lam = K.metal('#aeb6bb', 0.55, 0.35), field = paint('#b5622c');
-    function machine(x, R, idx) {
-      const q = at(new T.Group(), x, 0, 0), rot = new T.Group(), o = R + 12.4, hoop = (a, b, z0, z1, mt) => { const c = ring(a); c.holes.push(ring(b, T.Path)); return slab(c, z0, z1, mt, 0.5, 48); };
-      // the steel core that stays still. It is cut into slots, and copper sits in the slots
-      const core = ring(o - 2), hole = new T.Path(), pol = (r, a) => [r * Math.cos(a), r * Math.sin(a)], w = TAU / N; let first = true; const to = (r, a) => { const v = pol(r, a); first ? hole.moveTo(...v) : hole.lineTo(...v); first = false; };
+  /* ---------- generator on the left, motor on the right: nearly the same machine, run both ways ----------
+     The older kind is DC, as in the train it stands beside. The magnets stand still, the copper turns, and brushes rub on a copper ring to carry the electricity on and off. Two wires: out along one and back along the other.
+     The newer kind is AC. In the generator the magnets turn and the copper stands still. Three wires lead to a box where one-way gates make it DC and fast switches make it AC again, at just the speed the train needs. In the motor the still copper takes turns, and a plain metal wheel chases it. */
+  function electric(ac) {
+    const m = M(), g = new T.Group(), sep = ac ? 134 : 118, half = sep / 2, coils = [[], []], N = 18, R = 25, o = R + 12.4, lam = K.metal('#aeb6bb', 0.55, 0.35), field = paint('#b5622c'), alu = K.metal('#dfe5e8', 0.35, 0.5), bar = () => paint('#c8743a', { emissive: '#ffd21f', emissiveIntensity: 0 });
+    const hoop = (a, b, z0, z1, mt) => { const c = ring(a); c.holes.push(ring(b, T.Path)); return slab(c, z0, z1, mt, 0.5, 48); }, pol = (r, a) => [r * Math.cos(a), r * Math.sin(a)], frame = q => { q.add(hoop(o + 1.6, o - 2.2, -11, 7.4, m.iron), slab(ring(o + 1), -12.4, -9.6, m.dark, 0.3, 40)); for (let i = 0; i < 12; i++) q.add(at(rod(0.95, 1.6, m.steel, 'z', 0.3, 6), ...pol(o - 0.4, (i + 0.5) / 12 * TAU), 7.9)); };
+    // copper that stands still, in the slots of a steel core. What turns inside it is a pair of wound magnets, or for the motor a metal wheel with no wires to it at all
+    function stillCopper(x, idx, cage) {
+      const q = at(new T.Group(), x, 0, 0), rot = new T.Group(), core = ring(o - 2), hole = new T.Path(), w = TAU / N; let first = true; const to = (r, a) => { const v = pol(r, a); first ? hole.moveTo(...v) : hole.lineTo(...v); first = false; };
       for (let i = 0; i < N; i++) for (const [r, k] of [[R + 1.2, -0.13], [R + 2.4, -0.13], [R + 3, -0.3], [R + 8.4, -0.27], [R + 8.4, 0.27], [R + 3, 0.3], [R + 2.4, 0.13], [R + 1.2, 0.13]]) to(r, (i + k) * w);
-      hole.closePath(); core.holes.push(hole);
-      q.add(slab(core, -9, 5, [lam, m.dark], 0.25, 40), hoop(o + 1.6, o - 2.2, -11, 7.4, m.iron), slab(ring(o + 1), -12.4, -9.6, m.dark, 0.3, 40));
-      for (let i = 0; i < 12; i++) q.add(at(rod(0.95, 1.6, m.steel, 'z', 0.3, 6), (o - 0.4) * Math.cos((i + 0.5) / 12 * TAU), (o - 0.4) * Math.sin((i + 0.5) / 12 * TAU), 7.9));
-      for (let i = 0; i < N; i++) { const a = i * w, mt = paint('#c8743a', { emissive: '#ffd21f', emissiveIntensity: 0 }), c = at(new T.Group(), (R + 5.5) * Math.cos(a), (R + 5.5) * Math.sin(a), 0); c.rotation.z = a; for (const k of [-1.25, 1.25]) c.add(at(box(2.2, 4.7, 17, mt, 0.8, 0.4), k, 0, 0)); q.add(c); coils[idx].push({ mt, a }); }
-      // the part that spins: a steel shaft with two poles, each wound with copper, so one end is a north and the other a south
-      for (const [mt, turn] of [[m.red, 0], [m.blue, PI]]) { const h = 0.36 * R, p = new T.Shape(), g2 = new T.Group(), k = 0.96; p.moveTo(0, -h); p.lineTo(0.6 * R, -h); p.lineTo(R * Math.cos(k), -R * Math.sin(k)); p.absarc(0, 0, R, -k, k, false); p.lineTo(0.6 * R, h); p.lineTo(0, h); p.closePath(); g2.add(slab(p, -7, 5, mt, 0.6, 24)); for (const y of [-1, 1]) for (let n = 0; n < 4; n++) g2.add(at(box(2.3, 0.3 * R, 13, field, 0.9, 0.5), 0.13 * R + n * 2.75, y * 0.52 * R, -0.6)); g2.rotation.z = turn; rot.add(g2); }
+      hole.closePath(); core.holes.push(hole); q.add(slab(core, -9, 5, [lam, m.dark], 0.25, 40)); frame(q);
+      for (let i = 0; i < N; i++) { const a = i * w, mt = bar(), c = at(new T.Group(), ...pol(R + 5.5, a), 0); c.rotation.z = a; for (const k of [-1.25, 1.25]) c.add(at(box(2.2, 4.7, 17, mt, 0.8, 0.4), k, 0, 0)); q.add(c); coils[idx].push({ mt, a }); }
+      if (cage) { rot.add(slab(ring(R), -7, 4.4, [lam, m.dark], 0.3, 48), hoop(R - 0.8, R - 6.4, 4.4, 7.4, alu)); for (let i = 0; i < 22; i++) rot.add(at(rod(1.7, 17, alu, 'z', 0.3, 12), ...pol(R - 3.4, i * TAU / 22), 0)); rot.add(at(slab(ring(2.4), 7.4, 8.6, m.cream, 0.2, 20), ...pol(R - 3.6, 0.5), 0)); }
+      else for (const [mt, turn] of [[m.red, 0], [m.blue, PI]]) { const h = 0.36 * R, p = new T.Shape(), g2 = new T.Group(), k = 0.96; p.moveTo(0, -h); p.lineTo(0.6 * R, -h); p.lineTo(R * Math.cos(k), -R * Math.sin(k)); p.absarc(0, 0, R, -k, k, false); p.lineTo(0.6 * R, h); p.lineTo(0, h); p.closePath(); g2.add(slab(p, -7, 5, mt, 0.6, 24)); for (const y of [-1, 1]) for (let n = 0; n < 4; n++) g2.add(at(box(2.3, 0.3 * R, 13, field, 0.9, 0.5), 0.13 * R + n * 2.75, y * 0.52 * R, -0.6)); g2.rotation.z = turn; rot.add(g2); }
       rot.add(at(rod(7.4, 15, m.iron, 'z', 0.7, 28), 0, 0, 0), at(rod(5, 20, m.steel, 'z', 0.7, 26), 0, 0, 2)); q.add(rot); g.add(q); return rot;
     }
-    const gen = machine(-sep / 2, 25, 0), mot = machine(sep / 2, 25, 1);
-    const wm = [YEL, YEL, YEL].map(c => paint(c)), beads = wm.map((w, i) => { const y = 14 - i * 14, t = tube([[-sep / 2 + 36, y * 0.75, 10], [-14, y, 12], [14, y, 12], [sep / 2 - 36, y * 0.75, 10]], 2.2, w, 40); const b = new Beads(t.userData.curve, 7, 3.6, m.spark); g.add(t, b.mesh); return b; });
-    const nP = 20, nB = 57, gm = 1.16, D = gm * (nP + nB) / 2, dir = -PI / 2, bx = sep / 2, pin = at(gear(nP, gm, 6, m.yel, {}), bx, 0, 14), bull = at(group(gear(nB, gm, 6, m.yel, { holes: 6 }), at(rod(6, 14, m.steel, 'z', 0.6, 24), 0, 0, 0)), bx, -D, 14), wh = at(K.wheel(37, 8, { tyre: paint('#33383c', { roughness: 0.4 }), hub: m.steel, dot: m.cream }), bx, -D, -22), yr = -D - 37; { const flange = at(rod(39.6, 2, m.steel, 'z', 0.6, 56), 0, 0, -5); wh.add(flange); }
+    // four magnets that stand still, and copper that turns between them. The copper ends at a ring cut into pieces, with a brush on each side
+    function turningCopper(x, idx) {
+      const q = at(new T.Group(), x, 0, 0), rot = new T.Group(), n = 24; frame(q); q.add(hoop(o - 2, o - 5.4, -9, 5, lam));
+      for (let i = 0; i < 4; i++) { const p = at(new T.Group(), 0, 0, 0), s = new T.Shape(), k = 0.6, mt = i % 2 ? m.blue : m.red; p.rotation.z = PI / 4 + i * PI / 2; s.absarc(0, 0, R + 1.2, -k, k, false); s.lineTo(...pol(R + 3.4, k)); s.lineTo(R + 2, 5.4); s.lineTo(o - 4.6, 5.4); s.lineTo(o - 4.6, -5.4); s.lineTo(R + 2, -5.4); s.lineTo(...pol(R + 3.4, -k)); s.closePath(); p.add(slab(s, -8, 5.6, mt, 0.4, 24), ...[-1, 1].map(y => at(box(4.6, 3.6, 15, field, 1, 0.5), R + 5.4, y * 7.6, -0.6))); q.add(p); }
+      rot.add(slab(ring(R - 0.2), -7, 4, [lam, m.dark], 0.3, 48)); for (let i = 0; i < n; i++) { const a = i * TAU / n, mt = bar(), c = at(box(5.6, 2.6, 15, mt, 0.7, 0.4), ...pol(R - 3.4, a), 0); c.rotation.z = a; rot.add(c); coils[idx].push({ mt, a }); const seg = at(box(5.2, 3.2, 9, m.copper, 0.3, 0.2), ...pol(13.6, a), 5.4); seg.rotation.z = a; rot.add(seg); }
+      for (let i = 0; i < 4; i++) { const a = i * PI / 2, b = at(group(at(box(4.6, 5.2, 5, m.dark, 0.5, 0.3), 0, 0, 0), at(box(2.4, 6.4, 6, m.brass, 0.5, 0.3), 2.8, 0, 0)), ...pol(18.7, a), 8.4); b.rotation.z = a; q.add(b); }
+      rot.add(at(rod(10.6, 13, m.dark, 'z', 0.5, 30), 0, 0, 2), at(rod(5, 22, m.steel, 'z', 0.7, 26), 0, 0, 3)); q.add(rot); g.add(q); return rot;
+    }
+    const gen = ac ? stillCopper(-half, 0) : turningCopper(-half, 0), mot = ac ? stillCopper(half, 1, true) : turningCopper(half, 1), wm = paint(YEL), lay = (pts, n) => { const t = tube(pts, 2.2, wm, 48), b = new Beads(t.userData.curve, n, 3.6, m.spark); g.add(t, b.mesh); b.len = t.userData.curve.getLength(); return b; }, gates = [], flicks = []; let wires, out, mid;
+    if (!ac) wires = [1, -1].map(k => lay([[-half + 36, k * 9, 10], [-14, k * 12, 12], [14, k * 12, 12], [half - 36, k * 9, 10]], 6));
+    else {
+      // the box between them. Left: gates that open one way only. Middle: steady, one way. Right: fast switches
+      wires = [0, 1, 2].map(i => lay([[-half + 36, 10.5 - i * 14, 10], [-half + 44, 10.5 - i * 14, 11], [-6 - i * 7, -4 - i * 12, 12], [-6 - i * 7, -52, 10]], 5)); out = [0, 1, 2].map(i => lay([[6 + i * 7, -52, 10], [6 + i * 7, -4 - i * 12, 12], [half - 44, 10.5 - i * 14, 11], [half - 36, 10.5 - i * 14, 10]], 5));
+      g.add(slab(poly([[-30, -84, 3], [27, -84, 3], [27, -50, 3], [-30, -50, 3]]), -11, 6, m.dark, 0.8), slab(poly([[-27, -81, 2], [24, -81, 2], [24, -53, 2], [-27, -53, 2]]), 6, 7, m.plate, 0.3));
+      for (let i = 0; i < 3; i++) { const q = at(new T.Group(), -6 - i * 7, -59, 8), f = at(new T.Group(), 0, 2.4, 1.4); q.add(at(rod(3.2, 1, m.iron, 'z', 0.2, 28), 0, 0, 0)); f.add(at(box(1.5, 5, 1.6, m.yel, 0.5, 0.3), 0, -2.2, 0)); q.add(f); g.add(q); gates.push(f); const s2 = at(new T.Group(), 4 + i * 7, -59, 8), l = at(new T.Group(), 0, -2.6, 1.2); s2.add(at(rod(3.2, 1, m.iron, 'z', 0.2, 28), 0, 0, 0)); l.add(at(box(1.5, 5.4, 1.6, m.red, 0.5, 0.3), 0, 2.4, 0)); s2.add(l); g.add(s2); flicks.push(l); }
+      const t = tube([[-22, -72, 9], [20, -72, 9]], 1.8, m.copper, 20); mid = new Beads(t.userData.curve, 5, 2.9, m.spark); mid.len = 42; g.add(t, mid.mesh);
+    }
+    const nP = 20, nB = 57, gm = 1.16, D = gm * (nP + nB) / 2, bx = half, pin = at(gear(nP, gm, 6, m.yel, {}), bx, 0, 14), bull = at(group(gear(nB, gm, 6, m.yel, { holes: 6 }), at(rod(6, 14, m.steel, 'z', 0.6, 24), 0, 0, 0)), bx, -D, 14), wh = at(K.wheel(37, 8, { tyre: paint('#33383c', { roughness: 0.4 }), hub: m.steel, dot: m.cream }), bx, -D, -22), yr = -D - 37; { const flange = at(rod(39.6, 2, m.steel, 'z', 0.6, 56), 0, 0, -5); wh.add(flange); }
     g.add(pin, bull, wh, at(box(94, 3.6, 11, m.steel, 1.2, 0.8), bx, yr - 2, -22), at(box(94, 5, 3, m.iron, 0.4, 0.2), bx, yr - 5.6, -22), at(box(94, 2, 16, m.iron, 0.6, 0.4), bx, yr - 8.6, -22));                          // the wheel sits on a real rail: head, web and foot
-    for (const [x, q] of [[-sep / 2, 1], [sep / 2, -1]]) { const X = x + q * 40; g.add(at(box(6, 34, 15, m.dark, 1.4, 0.8), X, 0, 3)); for (const y of [14, 0, -14]) g.add(at(rod(2.9, 2, m.brass, 'x', 0.4, 6), X + q * 4, y * 0.75, 10)); }                                    // where the wires bolt on
-    for (const x of [-1, 1]) g.add(at(slab(poly([[-7, 0, 1], [7, 0, 1], [5, 9, 1], [-3.6, 9, 1]]), -9, 6, m.iron, 0.6), -sep / 2 + x * 24, -40.5, 0));                                                                                 // the generator is bolted down
-    return { g, w: 214, h: 142, cx: 0, cy: -23, handle: [-sep / 2, 0], ratio: nB / nP, anchors: { a: [-sep / 2, 47], b: [0, 27], c: [sep / 2, 47], d: [bx - 52, -D - 12] },
+    for (const [x, q] of [[-half, 1], [half, -1]]) { const X = x + q * 40; g.add(at(box(6, ac ? 40 : 30, 15, m.dark, 1.4, 0.8), X, ac ? -3.5 : 0, 3)); for (const y of ac ? [10.5, -3.5, -17.5] : [9, -9]) g.add(at(rod(2.9, 2, m.brass, 'x', 0.4, 6), X + q * 4, y, 10)); }                                    // where the wires bolt on
+    for (const x of [-1, 1]) g.add(at(slab(poly([[-7, 0, 1], [7, 0, 1], [5, 9, 1], [-3.6, 9, 1]]), -9, 6, m.iron, 0.6), -half + x * 24, -40.5, 0));                                                                                 // the generator is bolted down
+    return { g, w: sep + 96, h: 142, cx: 0, cy: -23, handle: [-half, 0], ratio: nB / nP, anchors: { a: [-half, 47], b: ac ? [-2, -94] : [0, 27], c: [half, 47], d: [bx - (ac ? 30 : 52), -D - (ac ? 48 : 12)] },
       update(s) {
-        gen.rotation.z = -s.th; const bb = -s.ph; bull.rotation.z = wh.rotation.z = bb; const pa = Machines.meshed(bb, nB, nP, PI / 2); pin.rotation.z = pa; mot.rotation.z = pa + 0.0;
-        const lit = clamp(s.current * 1.4); coils[0].forEach(c => { c.mt.emissiveIntensity = lit * 0.9 * Math.max(0, Math.cos(c.a + s.th - PI / 2)); }); coils[1].forEach(c => { c.mt.emissiveIntensity = lit * 0.9 * Math.max(0, Math.cos(c.a - pa - PI / 2 - 1.2)); });
-        // three wires, each a third of a turn behind the last, so the push comes in waves
-        beads.forEach((b, i) => { const w = Math.sin(s.th - i * TAU / 3); b.set((s.flow || 0) * 0.8 + i * 0.05, lit * (0.45 + 0.55 * Math.abs(w))); }); this.step = 0;
+        gen.rotation.z = -s.th; const bb = -s.ph; bull.rotation.z = wh.rotation.z = bb; const pa = Machines.meshed(bb, nB, nP, PI / 2); pin.rotation.z = mot.rotation.z = pa; const lit = clamp(s.current * 1.4), glow = (c, v) => { c.mt.emissiveIntensity = lit * 0.9 * v; }; this.step = 0;
+        if (!ac) { // the copper passing a magnet is the copper that does the work, so the bright places stay where the magnets are while the copper turns through them
+          [gen, mot].forEach((r, k) => coils[k].forEach(c => glow(c, Math.max(0, -Math.cos(2 * (c.a + r.rotation.z) * 2)) ** 0.7))); const f = (s.flow || 0) * 0.8; wires[0].set(f, lit); wires[1].set(-f, lit); this.dots = [f, -f]; return; }
+        // the generator's electricity keeps time with the generator. The motor's keeps time with the motor, and runs a little ahead of it: that is what pulls the wheel round
+        const lead = pa + 0.06 * s.ph * nB / nP, ph1 = i => s.th - i * TAU / 3, ph2 = i => lead + i * TAU / 3; coils[0].forEach(c => glow(c, Math.max(0, Math.cos(c.a + s.th - PI / 2)))); coils[1].forEach(c => glow(c, Math.abs(Math.cos(c.a - lead)) ** 2));
+        const off = [0, 1, 2].map(i => 8 * Math.sin(ph1(i))), of2 = [0, 1, 2].map(i => 8 * Math.sin(ph2(i))); wires.forEach((b, i) => b.set(0.03 + off[i] / b.len, lit)); out.forEach((b, i) => b.set(0.03 + of2[i] / b.len, lit)); mid.set((s.flow || 0) * 0.9, lit); gates.forEach((f, i) => { f.rotation.z = lit * 1.1 * clamp(4 * Math.cos(ph1(i)), 0, 1); }); flicks.forEach((f, i) => { f.rotation.z = lit * 0.5 * clamp(6 * Math.cos(ph2(i)), -1, 1); }); this.dots = [off, of2]; this.lead = lead; this.rot = pa;
       } };
   }
   return { cylinder, vee, boxer, axle, steamer, electric, camShape, valveLift, IN, EX };

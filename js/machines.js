@@ -334,7 +334,7 @@ const Machines = (() => {
         const beat = Math.floor(s.th / (TAU * 1.5)); if (beat !== last) { last = beat; if (s.power > 0.1 && (s.build == null || s.build > 2.9)) puffs.emit(-12.8, 99, -3, { n: 1, r: 4, vy: 26, vx: -10, life: 1.1 }); }
         if (!op) return; eng.userData.update(s.th, s.power); rotor.rotation.x = -s.th; fans.forEach(f => { f.rotation.y = s.th * 0.7; }); turbo.rotation.x = s.th * 1.7; lever.rotation.z = -0.9 * s.power; blades.forEach((q, i) => { q.position.z = -4.4 + 2.2 * (1 - clamp(s.current * 7 - i)); });
         for (const q of motors) { const pa = meshed(-s.ph, nB, nP, q.dir); q.p.rotation.z = q.face.rotation.z = pa; }                    // bull gears turn with the axle, so the pinion angle is worked back from them
-        bp += s.dt * 0.55 * s.current; const lit = s.current > 0.02 ? 1 : 0; beads.forEach(q => q.set(bp * 40 / q.curve.getLength(), lit)); const e = ease(s.out); wires.position.set(-6 * e, e * 66, e * 26); wires.scale.setScalar(1 + e * 0.1);
+        bp += s.dt * 0.55 * s.current; const lit = s.current > 0.02 ? 1 : 0; beads.forEach((q, i) => q.set((i < 3 ? 1 : -1) * bp * 40 / q.curve.getLength(), lit));   /* out along one wire of each pair, and back along the other */ const e = ease(s.out); wires.position.set(-6 * e, e * 66, e * 26); wires.scale.setScalar(1 + e * 0.1);
       }
     };
   }
